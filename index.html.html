@@ -1,0 +1,3212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F14A ISEP｜職安衛自動檢查管理系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: rgba(20, 184, 166, 0.16);
+      color: #2dd4bf;
+      border-left: 3px solid #14b8a6;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50">
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 sm:p-8 space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">F14A ISEP</h1>
+          <p class="text-xs text-slate-500">職安衛自動檢查管理系統 · 帳號登入</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-site" class="block text-xs font-semibold text-slate-700 mb-1.5">請選擇廠區</label>
+          <div class="relative">
+            <i data-lucide="building-2" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+            <select id="login-site" required class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="F14A">F14A</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="login-account" class="block text-xs font-semibold text-slate-700 mb-1.5">請輸入帳號（工號）</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+            <input id="login-account" type="text" required placeholder="例：129499" class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm py-2.5 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>登入系統</span>
+        </button>
+        <button type="button" id="open-register-btn" class="w-full bg-white hover:bg-teal-50 text-teal-700 border border-teal-300 font-semibold text-sm py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>新增帳號</span>
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-slate-200 space-y-2">
+        <div class="text-[11px] font-medium text-slate-500">快速帶入測試帳號：</div>
+        <div id="quick-login-list" class="flex flex-wrap gap-2">
+          <button type="button" data-quick-account="張博舜(ISEP)" data-quick-unit="ISEP" data-quick-section="EE1" class="quick-login-btn text-xs bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors">張博舜(ISEP)</button>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-400 text-center">
+        依據《職業安全衛生管理辦法》第13–85條建置
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTER ACCOUNT -->
+  <div id="register-modal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-teal-400"></i>
+          <h3 class="font-bold text-base">新增帳號</h3>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-white p-1" data-target="register-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="register-form" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label for="reg-account" class="block font-semibold text-slate-700 mb-1">帳號 <span class="text-rose-500">*</span></label>
+          <input id="reg-account" type="text" required placeholder="例：129499" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="reg-name" class="block font-semibold text-slate-700 mb-1">姓名 <span class="text-rose-500">*</span></label>
+          <input id="reg-name" type="text" required placeholder="請輸入姓名" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="reg-site" class="block font-semibold text-slate-700 mb-1">廠區 <span class="text-rose-500">*</span></label>
+          <select id="reg-site" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="F14A">F14A</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reg-unit" class="block font-semibold text-slate-700 mb-1">單位 <span class="text-rose-500">*</span></label>
+            <select id="reg-unit" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="reg-section" class="block font-semibold text-slate-700 mb-1">課別 <span class="text-rose-500">*</span></label>
+            <select id="reg-section" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" class="close-modal px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium" data-target="register-modal">取消</button>
+          <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-semibold">建立帳號</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-teal-500 flex items-center justify-center text-white font-bold">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="font-bold text-sm leading-tight">F14A ISEP</div>
+        <div class="text-[11px] text-slate-400">自動檢查管理系統</div>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" type="button" class="p-2 rounded-lg text-slate-300 hover:bg-slate-800" aria-label="開啟選單">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="hidden lg:flex lg:flex-col lg:w-64 bg-slate-900 text-slate-200 shrink-0 fixed lg:sticky top-0 left-0 h-screen z-40 w-64 transition-transform">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-400">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-white text-base tracking-tight">F14A ISEP</h1>
+          <p class="text-xs text-slate-400">職安衛自動檢查平台</p>
+        </div>
+      </div>
+      <button id="mobile-close-btn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white" aria-label="關閉選單">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="px-4 py-3 border-b border-slate-800/80">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">法規合規基準</div>
+      <div class="text-xs text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 flex items-center gap-2">
+        <i data-lucide="scale" class="w-4 h-4 text-teal-400 shrink-0"></i>
+        <span>職安§13–85</span>
+      </div>
+    </div>
+
+    <nav class="flex-1 py-4 space-y-1 overflow-y-auto" id="nav-tabs">
+      <button type="button" data-tab="dashboard" class="tab-btn active w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left transition-colors hover:bg-slate-800/70">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>戰情儀表板</span>
+      </button>
+      <button type="button" data-tab="inspections" class="tab-btn w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left text-slate-300 transition-colors hover:bg-slate-800/70">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        <span>排程與掃碼巡檢</span>
+      </button>
+      <button type="button" data-tab="assignments" class="tab-btn w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left text-slate-300 transition-colors hover:bg-slate-800/70">
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+        <span>自動檢查指派</span>
+      </button>
+      <button type="button" data-tab="issues" class="tab-btn w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left text-slate-300 transition-colors hover:bg-slate-800/70">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        <span>缺失與改善追蹤</span>
+        <span id="nav-issue-badge" class="ml-auto bg-rose-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+      </button>
+      <button type="button" data-tab="records" class="tab-btn w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left text-slate-300 transition-colors hover:bg-slate-800/70">
+        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        <span>法定紀錄與稽核</span>
+      </button>
+      <button type="button" data-tab="admin" class="tab-btn w-full flex items-center gap-3 px-5 py-3 text-sm font-medium text-left text-slate-300 transition-colors hover:bg-slate-800/70">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>系統後台</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800 space-y-2">
+      <div class="flex items-center gap-2.5 px-2 py-1.5">
+        <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-bold">陳</div>
+        <div class="min-w-0 flex-1">
+          <div id="sidebar-user-name" class="text-xs font-semibold text-white truncate">陳志明</div>
+          <div id="sidebar-user-site" class="text-[11px] text-slate-400 truncate">已登入 · F14A</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="reset-demo-btn" type="button" class="text-xs text-slate-400 hover:text-white hover:bg-slate-800 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>重設範例資料</span>
+        </button>
+        <button id="logout-btn" type="button" class="text-xs text-slate-400 hover:text-rose-300 hover:bg-slate-800 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>登出</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+    <!-- Top Context Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div>
+        <h2 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-900">戰情儀表板</h2>
+        <p id="page-subtitle" class="text-sm text-slate-500 mt-0.5">即時掌握全廠區自動檢查完成度、異常熱點與改善閉環進度</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="quick-scan-btn" type="button" class="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition-colors">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>模擬 QR Code 掃碼巡檢</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Dashboard Unit & Section Filter Bar -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-end gap-3">
+        <div class="w-full sm:w-56">
+          <label for="dash-unit-filter" class="block text-xs font-semibold text-slate-600 mb-1">單位</label>
+          <select id="dash-unit-filter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="全部">全部單位</option>
+            <option value="DIF">DIF</option>
+            <option value="ETC">ETC</option>
+            <option value="CVD">CVD</option>
+            <option value="WET">WET</option>
+            <option value="ME">ME</option>
+            <option value="PVD">PVD</option>
+            <option value="FAC-ME">FAC-ME</option>
+            <option value="FAC-IE">FAC-IE</option>
+            <option value="FAC-WT">FAC-WT</option>
+            <option value="FAC-GC">FAC-GC</option>
+            <option value="PUSD">PUSD</option>
+            <option value="ESD">ESD</option>
+          </select>
+        </div>
+        <div class="w-full sm:w-56">
+          <label for="dash-section-filter" class="block text-xs font-semibold text-slate-600 mb-1">課別</label>
+          <select id="dash-section-filter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="全部">全部課別</option>
+          </select>
+        </div>
+        <button id="dash-clear-filter-btn" type="button" class="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-lg transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>清除篩選</span>
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">本月排程完成率</span>
+            <span class="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5"></i></span>
+          </div>
+          <div id="kpi-completion" class="text-2xl font-bold text-slate-900 mt-2">0%</div>
+          <div id="kpi-completion-sub" class="text-xs text-slate-500 mt-1">依 §79 自動檢查計畫統計</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">待追蹤異常缺失</span>
+            <span class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="alert-octagon" class="w-5 h-5"></i></span>
+          </div>
+          <div id="kpi-open-issues" class="text-2xl font-bold text-rose-600 mt-2">0</div>
+          <div id="kpi-open-issues-sub" class="text-xs text-slate-500 mt-1">含高風險與稽核開立項目</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">缺失改善結案率</span>
+            <span class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-5 h-5"></i></span>
+          </div>
+          <div id="kpi-fix-rate" class="text-2xl font-bold text-slate-900 mt-2">0%</div>
+          <div class="text-xs text-slate-500 mt-1">PDCA 改善閉環追蹤（§81）</div>
+        </div>
+
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-semibold text-slate-900 text-sm">單位及課別自動檢查與異常熱點分布</h3>
+              <p id="area-chart-subtitle" class="text-xs text-slate-500">即時統計各單位檢查次數與異常發現數</p>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md font-medium">即時連動</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="areaChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-semibold text-slate-900 text-sm">近 6 週檢查合規率與缺失改善趨勢</h3>
+              <p class="text-xs text-slate-500">符合 ISO 45001 績效評估與持續改善指標</p>
+            </div>
+            <span class="text-xs bg-teal-50 text-teal-700 px-2.5 py-1 rounded-md font-medium">PDCA 趨勢</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Tasks List -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-slate-900 text-sm">近期應執行之自動檢查排程</h3>
+            <p class="text-xs text-slate-500">依《職業安全衛生管理辦法》週期自動提醒，點擊即可行動填報</p>
+          </div>
+          <button type="button" id="goto-inspections-btn" class="text-xs font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1">
+            <span>查看全部設備與 QR Code</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="dashboard-pending-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INSPECTIONS & QR CODE -->
+    <section id="view-inspections" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="inspection-type-filters">
+          <button type="button" data-filter="全部" class="insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-600 text-white">全部類別 (<span id="cnt-all">0</span>)</button>
+          <button type="button" data-filter="定期檢查" class="insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">定期檢查 §13–44 (<span id="cnt-periodic">0</span>)</button>
+          <button type="button" data-filter="重點檢查" class="insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">重點檢查 §45–49 (<span id="cnt-key">0</span>)</button>
+          <button type="button" data-filter="作業檢點" class="insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">作業檢點 §50–77 (<span id="cnt-op">0</span>)</button>
+        </div>
+        <div class="relative w-full md:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          <input id="inspection-search" type="text" placeholder="搜尋設備名稱、編號或場域..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+      </div>
+
+      <div id="equipment-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 2.5: ASSIGNMENTS -->
+    <section id="view-assignments" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">管理者指派自動檢查任務</h3>
+            <p class="text-xs text-slate-500">指定受檢單位、課別、法定檢查頻率及對應之自動檢查表單類型</p>
+          </div>
+        </div>
+        <form id="assign-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label for="assign-unit" class="block font-semibold text-slate-700 mb-1">單位</label>
+            <select id="assign-unit" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="DIF">DIF</option>
+              <option value="ETC">ETC</option>
+              <option value="CVD">CVD</option>
+              <option value="WET">WET</option>
+              <option value="ME">ME</option>
+              <option value="PVD">PVD</option>
+              <option value="FAC-ME">FAC-ME</option>
+              <option value="FAC-IE">FAC-IE</option>
+              <option value="FAC-WT">FAC-WT</option>
+              <option value="FAC-GC">FAC-GC</option>
+              <option value="PUSD">PUSD</option>
+              <option value="ESD">ESD</option>
+            </select>
+          </div>
+          <div>
+            <label for="assign-section" class="block font-semibold text-slate-700 mb-1">課別</label>
+            <select id="assign-section" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="assign-category" class="block font-semibold text-slate-700 mb-1">表單分類篩選</label>
+            <select id="assign-category" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="全部">全部自動檢查表單</option>
+              <option value="定期檢查">定期檢查 (§13–44)</option>
+              <option value="重點檢查">重點檢查 (§45–49)</option>
+              <option value="作業檢點">作業檢點 (§50–77)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="assign-form-type" class="block font-semibold text-slate-700 mb-1">自動檢查表單類型</label>
+            <select id="assign-form-type" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="assign-frequency" class="block font-semibold text-slate-700 mb-1">檢查頻率</label>
+            <select id="assign-frequency" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+            <p id="assign-frequency-hint" class="text-[11px] text-teal-700 mt-1 font-medium"></p>
+          </div>
+          <div>
+            <label for="assign-due" class="block font-semibold text-slate-700 mb-1">應完成日期</label>
+            <input id="assign-due" type="date" required value="2026-12-20" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>確認指派任務</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-semibold text-slate-900 text-sm">已指派自動檢查清單</h3>
+            <p class="text-xs text-slate-500">管理各單位與課別之指派排程，點擊「執行檢查」可直接帶入表單填報</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="assign-filter-unit" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="全部">全部單位</option>
+              <option value="DIF">DIF</option>
+              <option value="ETC">ETC</option>
+              <option value="CVD">CVD</option>
+              <option value="WET">WET</option>
+              <option value="ME">ME</option>
+              <option value="PVD">PVD</option>
+              <option value="FAC-ME">FAC-ME</option>
+              <option value="FAC-IE">FAC-IE</option>
+              <option value="FAC-WT">FAC-WT</option>
+              <option value="FAC-GC">FAC-GC</option>
+              <option value="PUSD">PUSD</option>
+              <option value="ESD">ESD</option>
+            </select>
+            <select id="assign-filter-status" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="全部">全部狀態</option>
+              <option value="已指派待執行">已指派待執行</option>
+              <option value="已完成">已完成</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">指派編號</th>
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">單位／課別</th>
+                <th class="py-3 px-4 font-semibold">自動檢查表單類型</th>
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">檢查頻率</th>
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">應完成日</th>
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">狀態</th>
+                <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody id="assignments-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ISSUES & CAPA + AI ASSISTANT -->
+    <section id="view-issues" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="issue-status-filters">
+          <button type="button" data-status="全部" class="issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white">全部案件</button>
+          <button type="button" data-status="待指派" class="issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">待指派</button>
+          <button type="button" data-status="改善中" class="issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">改善中</button>
+          <button type="button" data-status="待複核" class="issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">待複核</button>
+          <button type="button" data-status="已結案" class="issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">已結案</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="issue-source-filter" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="全部">所有來源</option>
+            <option value="自動檢查">自動檢查異常</option>
+            <option value="內部稽核">內部稽核</option>
+            <option value="第三方/政府稽查">第三方／政府稽查</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="issues-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 5: STATUTORY RECORDS (§80) -->
+    <section id="view-records" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            <span>符合 §80 六大法定欄位 · 保存期限 3 年</span>
+          </span>
+          <select id="record-result-filter" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-700">
+            <option value="全部">全部結果</option>
+            <option value="合格">合格</option>
+            <option value="異常">發現異常</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="record-search" type="text" placeholder="搜尋設備、檢查者或法條..." class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>匯出法定紀錄 CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">檢查年月日</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">設備／檢查部分</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">分類／法條</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">檢查方法</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">檢查結果</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">實施檢查者</th>
+              <th class="py-3 px-4 font-semibold">應採取改善措施之內容</th>
+              <th class="py-3 px-4 font-semibold whitespace-nowrap">保存期限</th>
+              <th class="py-3 px-4 font-semibold text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="records-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: 系統後台 ================= -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">系統後台｜指派單位與課別管理</h3>
+            <p class="text-xs text-slate-500 mt-0.5">以方格選項管理全廠區可指派之單位與課別，新增或移除後將即時同步至「自動檢查指派」與「戰情儀表板」選單。</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full self-start sm:self-auto">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            系統管理者權限
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
+          <!-- 指派單位方格管理 -->
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="building-2" class="w-4 h-4 text-teal-600"></i>
+                <span>指派單位選項</span>
+                <span id="admin-unit-count" class="text-xs font-semibold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">0</span>
+              </h4>
+            </div>
+            <form id="admin-add-unit-form" class="flex gap-2">
+              <input id="admin-new-unit" type="text" required placeholder="輸入新單位代碼（如：FAB-QA、PKG）" class="flex-1 text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg whitespace-nowrap transition-colors">+ 新增單位</button>
+            </form>
+            <div id="admin-units-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- 指派課別方格管理 -->
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+                <span>指派課別選項</span>
+                <span id="admin-section-count" class="text-xs font-semibold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">0</span>
+              </h4>
+            </div>
+            <form id="admin-add-section-form" class="flex gap-2">
+              <input id="admin-new-section" type="text" required placeholder="輸入新課別名稱（如：三課、氣化課、安環課）" class="flex-1 text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg whitespace-nowrap transition-colors">+ 新增課別</button>
+            </form>
+            <div id="admin-sections-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  </div><!-- END APP SHELL -->
+
+  <!-- MODAL 1: QR CODE SCANNER SIMULATOR -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-line" class="w-5 h-5 text-teal-600"></i>
+          <h3 class="font-bold text-slate-900 text-base">模擬現場掃描設備 QR Code</h3>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600 p-1" data-target="qr-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600">請選擇現場張貼之機械設備 QR Code 標籤，系統將自動帶出對應的法定自動檢查表單：</p>
+        <div id="qr-selector-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EXECUTE INSPECTION FORM -->
+  <div id="inspect-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="insp-modal-badge" class="text-[11px] font-semibold bg-teal-500/20 text-teal-300 border border-teal-400/30 px-2 py-0.5 rounded">定期檢查</span>
+            <span id="insp-modal-law" class="text-xs text-slate-300">§17</span>
+          </div>
+          <h3 id="insp-modal-title" class="font-bold text-base mt-1">電動堆高機 #FL-01 自動檢查表</h3>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-white p-1" data-target="inspect-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="inspect-form" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="insp-eq-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+          <div class="sm:col-span-2">
+            <span class="block text-slate-500 font-medium mb-1">檢查者資訊</span>
+            <div id="insp-user-info-display" class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 min-h-[34px]">
+              <span class="font-semibold">—</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-500 font-medium mb-1">檢查年月日 (§80)</label>
+            <input id="insp-date" type="date" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-semibold text-sm text-slate-900">檢查項目與判定結果</h4>
+            <button type="button" id="mark-all-pass-btn" class="text-xs text-teal-600 hover:text-teal-700 font-medium">全部設為合格</button>
+          </div>
+          <div id="insp-checklist-container" class="space-y-2.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">量測數值／備註紀錄</label>
+          <input id="insp-notes" type="text" placeholder="例：壓力表讀數 1.8 kg/cm²、制動正常" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+
+        <!-- Auto-opened Issue Box when any item is 異常 -->
+        <div id="insp-issue-box" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-rose-700 font-bold text-sm">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>偵測到異常項目，將自動開立改善工單 (§81)</span>
+            </div>
+            <button type="button" id="insp-ai-suggest-btn" class="inline-flex items-center gap-1 text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-md font-medium">
+              <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+              <span>AI 建議改善措施</span>
+            </button>
+          </div>
+          <div id="insp-ai-preview" class="hidden text-xs bg-white border border-indigo-200 text-slate-700 rounded-lg p-3 leading-relaxed"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div>
+              <label class="block text-rose-800 font-medium mb-1">指派改善負責人</label>
+              <select id="insp-issue-owner" class="w-full border border-rose-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="林建宏 (設備維修組)">林建宏 (設備維修組)</option>
+                <option value="張雅婷 (製造一課)">張雅婷 (製造一課)</option>
+                <option value="王大明 (工務課)">王大明 (工務課)</option>
+                <option value="李承翰 (營造工地主任)">李承翰 (營造工地主任)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-rose-800 font-medium mb-1">改善期限</label>
+              <input id="insp-issue-due" type="date" class="w-full border border-rose-300 rounded-lg px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-rose-800 font-medium mb-1">風險優先級</label>
+              <select id="insp-issue-priority" class="w-full border border-rose-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="高">高（立即停用檢修）</option>
+                <option value="中">中（限期改善）</option>
+                <option value="低">低（例行維護）</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-rose-800 font-medium mb-1">異常狀況與應採取改善措施說明</label>
+            <textarea id="insp-issue-desc" rows="2" placeholder="請說明異常細節與緊急處置（如：已張貼停用標示並通知維修）..." class="w-full text-xs border border-rose-300 rounded-lg px-3 py-2 bg-white"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <button type="button" class="close-modal px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg font-medium" data-target="inspect-modal">取消</button>
+          <button type="submit" class="px-5 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-semibold shadow-sm">送出檢查並存檔 (§80)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: UPDATE ISSUE / CAPA -->
+  <div id="issue-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-900 text-base">更新缺失改善進度</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600 p-1" data-target="issue-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="issue-update-form" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="upd-issue-id" />
+        <div id="upd-issue-summary" class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-slate-700 leading-relaxed"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">處理狀態</label>
+            <select id="upd-issue-status" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="待指派">待指派</option>
+              <option value="改善中">改善中</option>
+              <option value="待複核">待複核</option>
+              <option value="已結案">已結案</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">改善負責人</label>
+            <input id="upd-issue-owner" type="text" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">改善措施與複核說明（同步寫入 §80 紀錄）</label>
+          <textarea id="upd-issue-action" rows="3" required placeholder="請填寫實際維修或改善結果..." class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" class="close-modal px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium" data-target="issue-modal">取消</button>
+          <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-semibold">儲存更新</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: AI ASSISTANT MODAL -->
+  <div id="ai-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-indigo-100 flex items-center justify-between bg-indigo-600 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">AI 智能巡檢助理</h3>
+        </div>
+        <button type="button" class="close-modal text-indigo-200 hover:text-white p-1" data-target="ai-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="ai-modal-body" class="p-5 space-y-3 text-sm text-slate-700 leading-relaxed max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" class="close-modal px-4 py-1.5 bg-slate-900 text-white text-xs font-medium rounded-lg" data-target="ai-modal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: RECORD DETAIL MODAL -->
+  <div id="record-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-900 text-base">法定自動檢查紀錄明細 (§80)</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600 p-1" data-target="record-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="record-modal-body" class="p-5 space-y-3 text-xs text-slate-700 max-h-[72vh] overflow-y-auto"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" class="close-modal px-4 py-1.5 bg-slate-900 text-white text-xs font-medium rounded-lg" data-target="record-modal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+  <script>
+    const STORAGE_KEY = 'ehs_auto_inspection_v10';
+    const USER_STORAGE_KEY = 'ehs_current_user_v1';
+    const ACCOUNTS_STORAGE_KEY = 'ehs_accounts_v1';
+    const UNITS_LIST = ['DIF', 'ETC', 'CVD', 'WET', 'ME', 'PVD', 'FAC-ME', 'FAC-IE', 'FAC-WT', 'FAC-GC', 'PUSD', 'ESD'];
+    const DEFAULT_SECTIONS = ['EE1', 'EE2', 'EE3', 'EE4', 'EE5', 'EE6', 'EE7', 'EE8', 'EE9', 'EE10', 'EE11'];
+
+    const DEFAULT_EQUIPMENTS = [
+      // === 第一節 機械之定期檢查 (§13-§26) ===
+      {
+        id: 'M-13',
+        name: '電氣／蓄電池／內燃／蒸汽機車等',
+        area: '物流倉儲',
+        category: '定期檢查',
+        frequency: '每3年整體／每年／每月',
+        law: '§13',
+        nextDue: '2026-12-20',
+        status: '待檢查',
+        items: ['(每3年) 車輛整體定期檢查', '(每年) 電動機、控制裝置、引擎、氣缸及安全閥有無異常', '(每月) 電路、制動器、連結裝置、火室、水位計及給水裝置有無異常']
+      },
+      {
+        id: 'M-14',
+        name: '一般車輛',
+        area: '物流倉儲',
+        category: '定期檢查',
+        frequency: '每3個月一次',
+        law: '§14',
+        nextDue: '2026-12-22',
+        status: '待檢查',
+        items: ['煞車制動系統及手煞車安全性能', '轉向系統、輪胎胎壓與胎紋深度', '燈光、方向燈、雨刷及喇叭警報功能', '安全帶與後視鏡完好狀況']
+      },
+      {
+        id: 'M-15',
+        name: '車輛頂高機',
+        area: '物流倉儲',
+        category: '定期檢查',
+        frequency: '每3個月一次以上',
+        law: '§15',
+        nextDue: '2026-12-22',
+        status: '已完成',
+        items: ['油壓缸、油管及接頭有無漏油異常', '安全鎖扣、下降防止裝置及限位開關性能', '支撐臂、墊塊及結構螺栓有無變形鬆動']
+      },
+      {
+        id: 'M-15-1',
+        name: '高空工作車',
+        area: '營建工地',
+        unit: 'FAC-IE',
+        section: 'EE4',
+        category: '定期檢查',
+        frequency: '每年一次（§15-1）／每月一次（§15-2）',
+        law: '§15-1、§15-2',
+        nextDue: '2026-12-18',
+        status: '待檢查',
+        items: [
+          '1. 壓縮壓力、閥間隙及其他原動機有無異常',
+          '2. 離合器、變速箱、差速齒輪、傳動軸及其他動力傳動裝置有無異常',
+          '3. 主動輪、從動輪、上下轉輪、履帶、輪胎、車輪軸承及其他走行裝置有無異常',
+          '4. 轉向器之左右回轉角度、肘節、軸、臂及其他操作裝置有無異常',
+          '5. 制動能力、制動鼓、制動塊及其他制動裝置有無異常',
+          '6. 伸臂、升降裝置、屈折裝置、平衡裝置、工作台及其他作業裝置有無異常',
+          '7. 油壓泵、油壓馬達、汽缸、安全閥及其他油壓裝置有無異常',
+          '8. 電壓、電流及其他電氣系統有無異常',
+          '9. 車體、操作裝置、安全裝置、連鎖裝置、警報裝置、方向指示器、燈號及儀表有無異常'
+        ]
+      },
+      {
+        id: 'M-16',
+        name: '車輛系營建機械（挖掘機／推土機等）',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每年整體／每月一次',
+        law: '§16',
+        nextDue: '2026-12-18',
+        status: '待檢查',
+        items: ['制動器、離合器、操作裝置及作業裝置有無異常', '鋼索及鏈等有無損傷', '吊斗及鏟斗有無損傷', '倒車或旋轉警示燈及蜂鳴器有無異常']
+      },
+      {
+        id: 'FL-01',
+        name: '堆高機',
+        area: '製造一廠',
+        unit: 'DIF',
+        section: 'EE1',
+        category: '定期檢查',
+        frequency: '每年整體／每月一次',
+        law: '§17',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['制動裝置、離合器及方向裝置有無異常', '積載裝置及油壓裝置有無異常', '貨叉、鍊條、頂蓬及桅桿有無變形損傷']
+      },
+      {
+        id: 'M-18',
+        name: '以動力驅動之離心機械',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§18',
+        nextDue: '2026-12-25',
+        status: '已完成',
+        items: ['回轉體有無裂痕、變形或腐蝕', '主軸軸承有無異常振動或過熱', '制動器及外殼連鎖裝置性能', '配線、接地線及電源開關有無異常', '設備附屬螺栓有無鬆動']
+      },
+      {
+        id: 'M-19',
+        name: '固定式起重機（天車）',
+        area: '物流倉儲',
+        category: '定期檢查',
+        frequency: '每年整體／每月一次',
+        law: '§19',
+        nextDue: '2026-12-18',
+        status: '已完成',
+        items: ['過捲預防裝置、警報裝置、制動器、離合器及其他安全裝置有無異常', '鋼索及吊鏈有無損傷', '吊鉤、抓斗等吊具有無損傷', '配線、集電裝置、配電盤、開關及控制裝置有無異常', '纜索固定式起重機之鋼纜及絞車裝置有無異常']
+      },
+      {
+        id: 'M-20',
+        name: '移動式起重機（吊車）',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每年／每月一次',
+        law: '§20',
+        nextDue: '2026-12-19',
+        status: '待檢查',
+        items: [
+          '1. 伸臂及外伸撐座、動力傳導裝置及其他結構項目有無損傷',
+          '2. 迴轉裝置（含螺栓、螺帽等）有無異常，並依原製造廠規定量測位移及螺栓扭力值',
+          '3. 過捲預防裝置、警報裝置、制動器、離合器及其他安全裝置有無異常',
+          '4. 鋼索、吊鏈及吊鉤、抓斗等吊具有無損傷',
+          '5. 配線、集電裝置、配電盤、開關及其他機械電氣／控制項目有無異常'
+        ]
+      },
+      {
+        id: 'M-21',
+        name: '人字臂起重桿',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每年整體／每月一次',
+        law: '§21',
+        nextDue: '2026-12-21',
+        status: '待檢查',
+        items: ['過捲預防裝置、制動器、離合器及其他安全裝置有無異常', '捲揚機安置狀況', '鋼索有無損傷及導索結頭部分有無異常', '吊鉤、抓斗等吊具有無損傷', '配線、開關及控制裝置有無異常']
+      },
+      {
+        id: 'M-22',
+        name: '升降機',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年整體／每月一次',
+        law: '§22',
+        nextDue: '2026-12-20',
+        status: '待檢查',
+        items: ['終點極限開關、緊急停止裝置、制動器及安全裝置有無異常', '鋼索或吊鏈有無損傷', '導軌狀況有無變形或阻礙', '室外升降機導索結頭部分有無異常']
+      },
+      {
+        id: 'M-23',
+        name: '營建用提升機',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§23',
+        nextDue: '2026-12-19',
+        status: '待檢查',
+        items: ['制動器及離合器有無異常', '捲揚機安裝狀況', '鋼索有無損傷', '導索固定部位有無異常']
+      },
+      {
+        id: 'M-24',
+        name: '吊籠',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§24',
+        nextDue: '2026-12-18',
+        status: '待檢查',
+        items: ['過捲預防裝置、制動器、控制裝置及安全裝置有無異常', '吊臂、伸臂及工作台有無損傷', '升降裝置、配線及配電盤有無異常']
+      },
+      {
+        id: 'M-25',
+        name: '簡易提升機',
+        area: '物流倉儲',
+        category: '定期檢查',
+        frequency: '每年／每月一次',
+        law: '§25',
+        nextDue: '2026-12-23',
+        status: '待檢查',
+        items: ['過捲預防裝置、制動器、控制裝置及安全裝置有無異常', '鋼索及吊鏈有無損傷', '導軌狀況']
+      },
+      {
+        id: 'M-26',
+        name: '以動力驅動之衝剪機械',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§26',
+        nextDue: '2026-12-28',
+        status: '已完成',
+        items: ['離合器及制動裝置', '曲柄軸、飛輪、滑塊、連結螺栓及連桿', '一行程一停止機構及緊急制動器', '電磁閥、減壓閥及壓力表', '配線及開關']
+      },
+      // === 第二節 設備之定期檢查 (§27-§44) ===
+      {
+        id: 'E-27',
+        name: '乾燥設備及氣／液體燃料加熱設備',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§27',
+        nextDue: '2026-12-26',
+        status: '待檢查',
+        items: [
+          '1. 內面、外面及外部之棚櫃等有無損傷、變形或腐蝕',
+          '2. 危險物之乾燥設備中，排出因乾燥產生之氣體、蒸氣或粉塵等之設備有無異常',
+          '3. 使用液體燃料或可燃性液體為熱源之乾燥設備，燃燒室或點火處之換氣設備有無異常',
+          '4. 窺視孔、出入孔、排氣孔等開口部有無異常',
+          '5. 內部溫度測定裝置及調整裝置有無異常',
+          '6. 設置於內部之電氣機械器具或配線有無異常',
+          '7. 加熱設備之燃料供應系統控制閥、電磁遮斷閥，或其他安全遮斷裝置之功能有無異常'
+        ]
+      },
+      {
+        id: 'E-28',
+        name: '乙炔熔接裝置',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§28',
+        nextDue: '2026-12-27',
+        status: '已完成',
+        items: ['發生器、安全器及配管（地下埋設除外）有無損傷、變形、腐蝕', '氣密性及安全閥／逆火防止器性能檢查']
+      },
+      {
+        id: 'E-29',
+        name: '氣體集合熔接裝置',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§29',
+        nextDue: '2026-12-27',
+        status: '已完成',
+        items: ['氣體容器集合裝置、調壓器及配管（地下除外）有無損傷、變形、腐蝕', '安全器及氣密性能檢查']
+      },
+      {
+        id: 'E-30',
+        name: '高壓電氣設備',
+        area: '鍋爐房',
+        unit: 'FAC-ME',
+        section: 'EE3',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§30',
+        nextDue: '2026-12-29',
+        status: '待檢查',
+        items: ['高壓受電盤及分電盤（含電驛、儀表及切換開關）動作試驗', '高壓用電設備絕緣情形、接地電阻及其他安全設備狀況', '自備屋外高壓配電線路情況']
+      },
+      {
+        id: 'E-31',
+        name: '低壓電氣設備',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§31',
+        nextDue: '2026-12-29',
+        status: '已完成',
+        items: ['低壓受電盤及分電盤（含電驛、儀表及切換開關）動作試驗', '低壓用電設備絕緣情形、接地電阻及其他安全設備狀況', '自備屋外低壓配電線路情況']
+      },
+      {
+        id: 'E-31-1',
+        name: '防爆電氣設備',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§31-1',
+        nextDue: '2026-12-17',
+        status: '待檢查',
+        items: ['防爆電氣設備本體有無損傷、變形', '配管、配線及防爆接頭有無損傷、變形及異常', '其他保持防爆性能之必要事項']
+      },
+      {
+        id: 'E-32',
+        name: '鍋爐',
+        area: '鍋爐房',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§32',
+        nextDue: '2026-12-16',
+        status: '待檢查',
+        items: ['鍋爐本體有無損傷', '燃燒裝置（油加熱器、噴燃器、過濾器、爐壁、煙道等）有無損傷堵塞洩漏', '自動控制裝置（自動起停、火焰檢出、燃料切斷、水位／壓力調節）機能', '附屬裝置及附屬品（給水裝置、蒸汽管停止閥、水處理裝置）作動狀態']
+      },
+      {
+        id: 'PV-03',
+        name: '高壓氣體特定設備／容器及第一種壓力容器',
+        area: '鍋爐房',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§33',
+        nextDue: '2026-12-16',
+        status: '待檢查',
+        items: ['本體有無損傷、變形', '蓋板螺栓有無損耗', '管、凸緣、閥及旋塞等有無損傷、洩漏', '壓力表、溫度計及其他安全裝置有無損傷', '平台支架有無嚴重腐蝕']
+      },
+      {
+        id: 'E-34',
+        name: '小型鍋爐',
+        area: '鍋爐房',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§34',
+        nextDue: '2026-12-28',
+        status: '已完成',
+        items: ['鍋爐本體有無損傷', '燃燒裝置有無異常', '自動控制裝置有無異常', '附屬裝置及附屬品性能是否正常']
+      },
+      {
+        id: 'E-35',
+        name: '第二種壓力容器',
+        area: '鍋爐房',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§35',
+        nextDue: '2026-12-28',
+        status: '待檢查',
+        items: ['內面及外面有無顯著損傷、裂痕、變形及腐蝕', '蓋、凸緣、閥、旋塞等有無異常', '安全閥、壓力表與其他安全裝置性能有無異常']
+      },
+      {
+        id: 'E-36',
+        name: '小型壓力容器',
+        area: '製造一廠',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§36',
+        nextDue: '2026-12-28',
+        status: '已完成',
+        items: ['本體有無損傷', '蓋板螺旋有無異常', '管及閥等有無異常', '其他保持性能之必要事項']
+      },
+      {
+        id: 'E-37',
+        name: '高壓氣體儲槽（100m³或1公噸以上）',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§37',
+        nextDue: '2026-12-30',
+        status: '待檢查',
+        items: ['儲槽基礎及地基有無沈陷現象', '水準儀定期測定儲槽沈陷狀況數值紀錄']
+      },
+      {
+        id: 'E-38',
+        name: '特定化學設備或其附屬設備',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每2年一次',
+        law: '§38',
+        nextDue: '2026-12-30',
+        status: '已完成',
+        items: [
+          '1. [本體] 內部有無足以形成其損壞原因之物質存在',
+          '2. [本體] 內面及外面有無顯著損傷、變形及腐蝕',
+          '3. [本體] 蓋、凸緣、閥、旋塞等之狀態',
+          '4. [本體] 安全閥、緊急遮斷裝置與其他安全裝置及自動警報裝置之性能',
+          '5. [本體] 冷卻、攪拌、壓縮、計測及控制等性能',
+          '6. [本體] 備用動力源之性能及防止丙類第一種／丁類物質漏洩之必要事項',
+          '7. [配管] 熔接接頭有無損傷、變形及腐蝕',
+          '8. [配管] 凸緣、閥、旋塞等之狀態及保溫用蒸氣管接頭有無損傷變形腐蝕'
+        ]
+      },
+      {
+        id: 'E-39',
+        name: '化學設備及其附屬設備',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每2年一次',
+        law: '§39',
+        nextDue: '2026-12-30',
+        status: '待檢查',
+        items: ['內部是否有造成爆炸或火災之虞', '內部與外部是否有顯著損傷、變形及腐蝕', '蓋板、凸緣、閥、旋塞等之狀態', '安全閥、壓縮、冷卻、攪拌、計測控制及預備電源性能']
+      },
+      {
+        id: 'LE-02',
+        name: '局部排氣、空氣清淨及吹吸型換氣裝置',
+        area: '化學品倉',
+        category: '定期檢查',
+        frequency: '每年一次',
+        law: '§40、§41',
+        nextDue: '2026-12-20',
+        status: '已完成',
+        items: [
+          '1. 氣罩、導管及排氣機之磨損、腐蝕、凹凸及其他損害之狀況及程度',
+          '2. 導管或排氣機之塵埃聚積狀況',
+          '3. 排氣機之注油潤滑狀況',
+          '4. 導管接觸部分之狀況及連接電動機與排氣機之皮帶鬆弛狀況',
+          '5. 吸氣及排氣之能力（請於備註填寫風速／靜壓實測值）',
+          '6. 設置於排放導管上之採樣設施是否牢固、鏽蝕、損壞、崩塌或其他妨礙安全事項',
+          '7. [空氣清淨裝置] 構造部分磨損腐蝕損壞及內部塵埃堆積狀況',
+          '8. [濾布式除塵] 濾布之破損及安裝部分鬆弛狀況'
+        ]
+      },
+      {
+        id: 'E-42',
+        name: '異常氣壓之再壓室或減壓艙',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每月一次',
+        law: '§42',
+        nextDue: '2026-12-19',
+        status: '待檢查',
+        items: ['輸氣設備及排氣設備運作狀況', '通話設備及警報裝置運作狀況', '電路有無漏電', '電器、機械器具及配線有無損傷']
+      },
+      {
+        id: 'SF-05',
+        name: '施工架及施工構臺',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每週一次（強風大雨／4級以上地震後／復工前）',
+        law: '§43',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: [
+          '1. 架材之損傷、安裝狀況',
+          '2. 立柱、橫檔、踏腳桁等之固定部分、接觸部分及安裝部分之鬆弛狀況',
+          '3. 固定材料與固定金屬配件之損傷及腐蝕狀況',
+          '4. 扶手、護欄等之拆卸及脫落狀況',
+          '5. 基腳之下沈及滑動狀況',
+          '6. 斜撐材、索條、橫檔等補強材之狀況',
+          '7. 立柱、踏腳桁、橫檔等之損傷狀況',
+          '8. 懸臂樑與吊索之安裝狀況及懸吊裝置與阻檔裝置之性能',
+          '9. 壁連座之間距及連接構件之狀況'
+        ]
+      },
+      {
+        id: 'E-44',
+        name: '營造工程之模板支撐架',
+        area: '營建工地',
+        category: '定期檢查',
+        frequency: '每週一次（強風大雨／4級以上地震後／復工前）',
+        law: '§44',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: [
+          '1. 架材之損傷、安裝狀況',
+          '2. 支柱等之固定部分、接觸部分及搭接重疊部分之鬆弛狀況',
+          '3. 固定材料與固定金屬配件之損傷及腐蝕狀況',
+          '4. 基腳（礎）之沉陷及滑動狀況',
+          '5. 斜撐材、水平繫條等補強材之狀況'
+        ]
+      },
+
+      // === 第三節 機械、設備之重點檢查 (§45-§49) ===
+      {
+        id: 'K-45',
+        name: '第二種壓力容器及減壓艙（重點檢查）',
+        area: '鍋爐房',
+        category: '重點檢查',
+        frequency: '初次使用前',
+        law: '§45',
+        nextDue: '2026-12-20',
+        status: '已完成',
+        items: ['1. 確認胴體、端板之厚度是否與製造廠所附資料符合', '2. 確認安全閥吹洩量是否足夠', '3. 各項尺寸、附屬品與附屬裝置是否與容器明細表符合', '4. 經實施耐壓試驗無局部性之膨出、伸長或洩漏之缺陷', '5. 其他保持性能之必要事項']
+      },
+      {
+        id: 'K-46',
+        name: '捲揚裝置（重點檢查）',
+        area: '物流倉儲',
+        category: '重點檢查',
+        frequency: '開始使用／拆卸／改裝／修理時',
+        law: '§46',
+        nextDue: '2026-12-22',
+        status: '待檢查',
+        items: ['1. 確認捲揚裝置安裝部位之強度，是否符合捲揚裝置之性能需求', '2. 確認安裝之結合元件是否結合良好，其強度是否合乎需求', '3. 其他保持性能之必要事項']
+      },
+      {
+        id: 'K-47',
+        name: '局部排氣裝置或除塵裝置（重點檢查）',
+        area: '化學品倉',
+        unit: 'FAC-GC',
+        section: 'EE1',
+        category: '重點檢查',
+        frequency: '開始使用／拆卸／改裝／修理時',
+        law: '§47',
+        nextDue: '2026-12-20',
+        status: '已完成',
+        items: ['1. 導管或排氣機粉塵之聚積狀況', '2. 導管接合部分之狀況', '3. 吸氣及排氣之能力', '4. 其他保持性能之必要事項']
+      },
+      {
+        id: 'K-48',
+        name: '異常氣壓之輸氣設備（重點檢查）',
+        area: '營建工地',
+        category: '重點檢查',
+        frequency: '初次／分解改造／停用逾1月／異常撤離時',
+        law: '§48',
+        nextDue: '2026-12-24',
+        status: '待檢查',
+        items: ['輸氣設備全面功能與氣密重點檢查', '發生故障出水或異常撤離時檢點輸氣設備及沈箱沈降傾斜狀況']
+      },
+      {
+        id: 'K-49',
+        name: '特定化學設備或其附屬設備（重點檢查）',
+        area: '化學品倉',
+        category: '重點檢查',
+        frequency: '開始使用／改造／修理時',
+        law: '§49',
+        nextDue: '2026-12-25',
+        status: '待檢查',
+        items: ['設備本體內部物質、內外面損傷變形腐蝕及閥類狀態', '安全閥、緊急遮斷裝置及自動警報裝置性能', '冷卻攪拌壓縮計測控制及備用動力源性能', '配管熔接接頭、凸緣閥旋塞及保溫蒸氣管接頭狀況']
+      },
+
+      // === 第四節 機械、設備之作業檢點 (§50-§63) ===
+      {
+        id: 'O-50',
+        name: '車輛機械（作業檢點）',
+        area: '物流倉儲',
+        unit: 'PUSD',
+        section: 'EE2',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§50',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['制動器、連結裝置及各種儀器有無異常', '蓄電池、配線及控制裝置有無異常']
+      },
+      {
+        id: 'O-50-1',
+        name: '高空工作車（作業檢點）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§50-1',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['制動裝置性能', '操作裝置性能', '作業裝置性能']
+      },
+      {
+        id: 'O-51',
+        name: '捲揚裝置（作業檢點）',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§51',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['制動裝置及安全裝置性能', '控制裝置性能', '鋼索通過部分狀況']
+      },
+      {
+        id: 'CR-01',
+        name: '固定式起重機（作業檢點）',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '每日作業前（瞬間風速逾30m/s或4級以上地震後加檢）',
+        law: '§52',
+        nextDue: '2026-12-15',
+        status: '已完成',
+        items: ['過捲預防裝置、制動器、離合器及控制裝置性能', '直行軌道及吊運車橫行之導軌狀況', '鋼索運行狀況']
+      },
+      {
+        id: 'O-53',
+        name: '移動式起重機（作業檢點）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§53',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['過捲預防裝置及過負荷警報裝置性能', '制動器、離合器及控制裝置性能', '其他警報裝置性能']
+      },
+      {
+        id: 'O-54',
+        name: '人字臂起重桿（作業檢點）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前（瞬間風速逾30m/s或4級以上地震後加檢）',
+        law: '§54',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['過捲預防裝置、制動器、離合器及控制裝置性能', '鋼索通過部分狀況']
+      },
+      {
+        id: 'O-54-1',
+        name: '營建用／載貨用升降機（作業檢點）',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§54-1',
+        nextDue: '2026-12-15',
+        status: '已完成',
+        items: ['搬器及升降路所有出入口門扉之連鎖裝置性能']
+      },
+      {
+        id: 'O-55',
+        name: '營建用提升機（作業檢點）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§55',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['制動器及離合器性能', '鋼索通過部分狀況']
+      },
+      {
+        id: 'O-56',
+        name: '吊籠（作業檢點）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前（強風、大雨、大雪等惡劣氣候後加檢）',
+        law: '§56',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['鋼索及其緊結狀態有無異常', '扶手等有無脫離', '過捲預防、制動、控制及安全裝置機能有無異常', '升降裝置擋齒機能及鋼索通過部分狀況']
+      },
+      {
+        id: 'O-57',
+        name: '簡易提升機（作業檢點）',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§57',
+        nextDue: '2026-12-15',
+        status: '已完成',
+        items: ['制動性能檢點']
+      },
+      {
+        id: 'O-58',
+        name: '起重機械吊掛用具（鋼索／吊鏈／吊鉤等）',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§58',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['吊掛用鋼索、吊鏈、纖維索有無斷絲磨損變形', '吊鉤、吊索、鏈環及防脫舌片有無損傷變形']
+      },
+      {
+        id: 'PP-04',
+        name: '以動力驅動之衝剪機械（作業檢點）',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '每日作業前',
+        law: '§59',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['離合器及制動器機能', '曲柄軸、飛輪、滑塊、連桿及連接螺栓有無鬆懈', '一行程一停止機構及緊急制動裝置機能', '安全裝置性能及電氣儀表']
+      },
+      {
+        id: 'O-60',
+        name: '工業用及協同作業機器人（作業檢點）',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '每日作業前（儘可能於可動範圍外實施）',
+        law: '§60',
+        nextDue: '2026-12-15',
+        status: '已完成',
+        items: [
+          '1. 制動裝置之機能',
+          '2. 緊急停止裝置之機能',
+          '3. 接觸防止設施之狀況及該設施與機器人間連鎖裝置之機能（協同作業依安全功能檢點）',
+          '4. 相連機器與機器人間連鎖裝置之機能',
+          '5. 外部電線、配管等有無損傷',
+          '6. 供輸電壓、油壓及空氣壓有無異常',
+          '7. 動作有無異常',
+          '8. 有無異常之聲音或振動（協同作業並確認協同安全功能有無異常）'
+        ]
+      },
+      {
+        id: 'O-61',
+        name: '高壓氣體製造設備（作業檢點）',
+        area: '化學品倉',
+        category: '作業檢點',
+        frequency: '使用前後及每日1次以上',
+        law: '§61',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['使用開始前及終了後設備有無異常', '每日1次以上就設備動作狀況、壓力溫度及洩漏實施檢點']
+      },
+      {
+        id: 'O-62',
+        name: '高壓氣體消費設備（作業檢點）',
+        area: '鍋爐房',
+        category: '作業檢點',
+        frequency: '使用前後及每日1次以上',
+        law: '§62',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['使用開始前及終了後設備有無異常', '每日1次以上就減壓閥、管線及動作狀況實施檢點']
+      },
+      {
+        id: 'O-63',
+        name: '營建工程施工架／支撐／開挖／打樁設備',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '每日作業前及使用終了後',
+        law: '§63',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['施工架、施工構臺及支撐架設備有無異常或變形', '露天開挖擋土支撐、隧道開挖支撐有無異常或變形', '沉箱、圍堰、壓氣施工設備及打樁設備有無異常或變形']
+      },
+
+      // === 第五節 作業檢點 (§64-§77) ===
+      {
+        id: 'W-64',
+        name: '危險性設備操作作業（鍋爐／壓力容器等）',
+        area: '鍋爐房',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§64',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['鍋爐操作作業安全檢點', '第一種壓力容器操作作業安全檢點', '高壓氣體特定設備及高壓氣體容器操作作業安全檢點']
+      },
+      {
+        id: 'W-65',
+        name: '高壓氣體灌裝、儲存、運輸及廢棄作業',
+        area: '化學品倉',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§65',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['高壓氣體灌裝作業防靜電接地與閥件檢點', '高壓氣體容器儲存作業直立固定與通風檢點', '高壓氣體運輸及廢棄作業安全檢點']
+      },
+      {
+        id: 'W-66',
+        name: '工業用機器人教導及操作作業',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§66',
+        nextDue: '2026-12-15',
+        status: '已完成',
+        items: ['教導模式速度限制與監視人員配置檢點', '安全圍柵聯鎖開關與緊急停止按鈕位置確認']
+      },
+      {
+        id: 'W-67',
+        name: '營造作業（開挖／混凝土／鋼架／拆除等）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§67',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['打樁設備、擋土支撐、施工構臺／施工架／模板支撐組立拆除檢點', '露天開挖、隧道／坑道開挖、混凝土及鋼架施工作業檢點', '建築物拆除作業及安全防護設施檢點']
+      },
+      {
+        id: 'W-68',
+        name: '缺氧危險或局限空間作業',
+        area: '化學品倉',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§68',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: [
+          '1. 作業前及作業中氧氣濃度（18%以上）與硫化氫／一氧化碳等有害氣體測定',
+          '2. 機械通風換氣設備是否持續運轉且換氣量充足',
+          '3. 進出作業許可管制、人員清點及專責監視人員是否於現場駐守',
+          '4. 安全帶、捲揚式防墜器、救援三腳架及輸氣管面罩／空氣呼吸器等裝備檢點',
+          '5. 作業場所出入口公告禁止無關人員進入及緊急聯絡／救援機制確認'
+        ]
+      },
+      {
+        id: 'W-69',
+        name: '有害物作業（有機溶劑／鉛／特化／粉塵）',
+        area: '化學品倉',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§69',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['有機溶劑／鉛／四烷基鉛／特定化學物質／粉塵作業局部排氣開啟確認', '呼吸防護具、防護手套與防護衣穿戴檢點', '危害標示、安全資料表 (SDS) 及緊急沖淋洗眼器檢點']
+      },
+      {
+        id: 'W-70',
+        name: '異常氣壓作業（潛水／高壓室內／潛盾等）',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§70',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['潛水作業及高壓室內作業供氣壓力與通訊設備檢點', '沈箱作業及氣壓沈箱／沈筒／潛盾施工加減壓時間控管檢點']
+      },
+      {
+        id: 'W-71',
+        name: '金屬熔接、熔斷或加熱作業',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§71',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: [
+          '1. 乙炔熔接裝置檢點（管線接頭漏氣、安全器／逆火防止器機能）',
+          '2. 氣體集合熔接裝置檢點（容器固定、調壓器壓力表及配管漏氣狀況）',
+          '3. 氧乙炔熔接裝置檢點（氧氣／乙炔鋼瓶直立固定、軟管破損及防回火裝置）',
+          '4. 動火作業週邊可燃物清除隔離及滅火器／防火毯配置確認'
+        ]
+      },
+      {
+        id: 'W-72',
+        name: '危害性化學品製造、處置及使用作業',
+        area: '化學品倉',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§72',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['容器危害標示及洩漏檢查', '相容性分類貯存、防溢堤及溢漏處理工具檢點', '個人防護具配戴及通風狀況確認']
+      },
+      {
+        id: 'W-73',
+        name: '林場作業',
+        area: '營建工地',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§73',
+        nextDue: '2026-12-20',
+        status: '已完成',
+        items: ['伐木、集材及搬運作業安全距離與退避路線檢點', '鏈鋸制動裝置及個人防割防護具檢點']
+      },
+      {
+        id: 'W-74',
+        name: '船舶清艙解體作業',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§74',
+        nextDue: '2026-12-20',
+        status: '已完成',
+        items: ['艙內可燃性氣體／氧氣測定及通風換氣檢點', '照明防爆、墜落防護及動火隔離措施檢點']
+      },
+      {
+        id: 'W-75',
+        name: '碼頭裝卸作業',
+        area: '物流倉儲',
+        category: '作業檢點',
+        frequency: '從事該作業時',
+        law: '§75',
+        nextDue: '2026-12-18',
+        status: '待檢查',
+        items: ['貨櫃／貨物堆疊穩固性及作業半徑人員淨空檢點', '裝卸機具、跳板及救生設備狀況檢點']
+      },
+      {
+        id: 'W-77',
+        name: '纖維纜索／乾燥室／防護具／電氣器具／自設道路',
+        area: '製造一廠',
+        category: '作業檢點',
+        frequency: '作業中檢點',
+        law: '§77',
+        nextDue: '2026-12-15',
+        status: '待檢查',
+        items: ['作業中纖維纜索有無斷裂磨損', '乾燥室溫度、換氣及防火狀況', '防護用具（安全帽、安全帶、絕緣手套等）完好度', '電氣機械器具絕緣接地與自設道路路面及警示標誌狀況']
+      }
+    ];
+
+    const DEFAULT_ASSIGNMENTS = [
+      {
+        id: 'ASN-001',
+        unit: 'DIF',
+        section: 'EE1',
+        equipmentId: 'FL-01',
+        formName: '堆高機 (2.5噸電動)',
+        category: '定期檢查',
+        law: '§17',
+        frequency: '每月一次',
+        assignee: '張雅婷',
+        dueDate: '2026-12-18',
+        status: '已指派待執行'
+      },
+      {
+        id: 'ASN-002',
+        unit: 'FAC-GC',
+        section: 'EE4',
+        equipmentId: 'LE-02',
+        formName: '局部排氣、空氣清淨及吹吸型換氣裝置',
+        category: '定期檢查',
+        law: '§40、§41',
+        frequency: '每年一次',
+        assignee: '林建宏',
+        dueDate: '2026-12-20',
+        status: '已指派待執行'
+      },
+      {
+        id: 'ASN-003',
+        unit: 'CVD',
+        section: 'EE2',
+        equipmentId: 'W-68',
+        formName: '缺氧危險或局限空間作業',
+        category: '作業檢點',
+        law: '§68',
+        frequency: '從事該作業時',
+        assignee: '陳志明',
+        dueDate: '2026-12-15',
+        status: '已完成'
+      }
+    ];
+
+    const DEFAULT_RECORDS = [
+      {
+        id: 'REC-202612-01',
+        unit: 'FAC-GC',
+        section: 'EE1',
+        date: '2026-12-14',
+        equipmentId: 'LE-02',
+        equipmentName: '局部排氣裝置（有機溶劑區）',
+        area: '化學品倉',
+        category: '重點檢查',
+        law: '§47',
+        method: '儀器量測與試運轉',
+        result: '異常',
+        inspector: '陳志明',
+        actionContent: '排氣導管法蘭接頭墊片老化微漏，已開立工單 #ISS-101 限期更換並複測風速。',
+        retentionUntil: '2029-12-14',
+        photo: '異常部位特寫照片.jpg',
+        notes: '控制風速實測 0.42 m/s（低於標準 0.5 m/s）'
+      },
+      {
+        id: 'REC-202612-02',
+        unit: 'ETC',
+        section: 'EE2',
+        date: '2026-12-14',
+        equipmentId: 'CR-01',
+        equipmentName: '固定式起重機（天車 5噸）',
+        area: '物流倉儲',
+        category: '作業檢點',
+        law: '§52',
+        method: '現場檢點與動作確認',
+        result: '合格',
+        inspector: '吳宗憲',
+        actionContent: '無異常，各項安全裝置機能正常。',
+        retentionUntil: '2029-12-14',
+        photo: '現場設備完好照片.jpg',
+        notes: '過捲預防與電磁制動器測試正常'
+      },
+      {
+        id: 'REC-202612-03',
+        unit: 'FAC-IE',
+        section: 'EE4',
+        date: '2026-12-10',
+        equipmentId: 'SF-05',
+        equipmentName: '營造外牆雙排施工架',
+        area: '營建工地',
+        category: '定期檢查',
+        law: '§43',
+        method: '目視檢查與機能測試',
+        result: '異常',
+        inspector: '李承翰',
+        actionContent: '3F 西側轉角護欄遭承攬商暫時拆移未復原，已立即要求重新固定並完成複核。',
+        retentionUntil: '2029-12-10',
+        photo: '異常部位特寫照片.jpg',
+        notes: '壁連座間距符合規範'
+      },
+      {
+        id: 'REC-202612-04',
+        unit: 'FAC-WT',
+        section: 'EE4',
+        date: '2026-12-08',
+        equipmentId: 'PV-03',
+        equipmentName: '第一種壓力容器－高壓滅菌鍋',
+        area: '鍋爐房',
+        category: '定期檢查',
+        law: '§33',
+        method: '目視檢查與機能測試',
+        result: '合格',
+        inspector: '陳志明',
+        actionContent: '無異常，安全閥與壓力表皆在校正有效期內。',
+        retentionUntil: '2029-12-08',
+        photo: '儀表讀數特寫.jpg',
+        notes: '操作壓力 1.6 kg/cm²，無洩漏'
+      },
+      {
+        id: 'REC-202612-05',
+        unit: 'DIF',
+        section: 'EE1',
+        date: '2026-12-05',
+        equipmentId: 'FL-01',
+        equipmentName: '電動堆高機 (2.5噸)',
+        area: '製造一廠',
+        category: '定期檢查',
+        law: '§17',
+        method: '目視檢查與機能測試',
+        result: '異常',
+        inspector: '張雅婷',
+        actionContent: '倒車蜂鳴器音量微弱且貨叉鍊條潤滑不足，已開立工單 #ISS-102 檢修中。',
+        retentionUntil: '2029-12-05',
+        photo: '異常部位特寫照片.jpg',
+        notes: '電瓶電量 85%，制動距離正常'
+      }
+    ];
+
+    (function seedAdditionalRecords(count) {
+      let seed = 20261217;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+      const inspectors = ['陳志明', '張雅婷', '林建宏', '吳宗憲', '李承翰', '王大明', '黃俊傑', '劉佳琪', '蔡承恩', '周育萱'];
+      const methods = ['目視檢查', '機能測試', '儀器量測', '現場檢點', '試運轉確認'];
+      const passNotes = [
+        '各項安全裝置與機能測試正常',
+        '儀表數值於標準範圍內，無洩漏或異音',
+        '現場檢點符合職業安全衛生管理辦法規範',
+        '防護設施與標示完整，運作正常'
+      ];
+      const anomalyActions = [
+        '已開立改善通知並限期檢修複查。',
+        '已先行停用標示並通知設備單位更換零件。',
+        '已要求現場人員立即復原並加強後續巡檢。',
+        '已列管追蹤，預計排定停機保養期間完成修復。'
+      ];
+      const anomalyNotes = [
+        '發現輕微滲漏，已通報維修處置',
+        '部分警報或指示燈反應延遲',
+        '防護蓋螺栓鬆動，待重新鎖固複核',
+        '量測數值略偏離管制基準，已安排校正'
+      ];
+
+      for (let i = 1; i <= count; i++) {
+        const eq = pick(DEFAULT_EQUIPMENTS);
+        const unit = pick(UNITS_LIST);
+        const section = pick(DEFAULT_SECTIONS);
+        const isPass = rand() < 0.72;
+        const day = String(1 + Math.floor(rand() * 17)).padStart(2, '0');
+        const date = `2026-12-${day}`;
+        const retentionUntil = `2029-12-${day}`;
+        const id = `REC-202612-${String(5 + i).padStart(3, '0')}`;
+        DEFAULT_RECORDS.push({
+          id,
+          unit,
+          section,
+          date,
+          equipmentId: eq.id,
+          equipmentName: eq.name,
+          area: eq.area || `${unit} 廠區`,
+          category: eq.category,
+          law: eq.law,
+          method: pick(methods),
+          result: isPass ? '合格' : '異常',
+          inspector: pick(inspectors),
+          actionContent: isPass ? '無異常，設備安全裝置與機能正常。' : pick(anomalyActions),
+          retentionUntil,
+          notes: isPass ? pick(passNotes) : pick(anomalyNotes)
+        });
+      }
+    })(100);
+
+    const DEFAULT_ISSUES = [
+      {
+        id: 'ISS-101',
+        unit: 'FAC-GC',
+        section: 'EE1',
+        source: '自動檢查',
+        area: '化學品倉 / LE-02 局部排氣裝置',
+        law: '§47、§81',
+        desc: '排氣導管法蘭接頭墊片老化微漏，導致氣罩控制風速降至 0.42 m/s。',
+        priority: '高',
+        status: '改善中',
+        owner: '林建宏 (設備維修組)',
+        dueDate: '2026-12-18',
+        actionNote: '已訂購耐溶劑氟橡膠墊片，預計 12/17 停機更換並重新量測風速。',
+        recordId: 'REC-202612-01'
+      },
+      {
+        id: 'ISS-102',
+        unit: 'DIF',
+        section: 'EE1',
+        source: '自動檢查',
+        area: '製造一廠 / FL-01 電動堆高機',
+        law: '§17、§81',
+        desc: '倒車蜂鳴器音量微弱，且貨叉升降鍊條乾燥缺乏潤滑。',
+        priority: '中',
+        status: '待複核',
+        owner: '王大明 (工務課)',
+        dueDate: '2026-12-16',
+        actionNote: '已更換全新高分貝蜂鳴器並完成鍊條上油保養，待環安人員現場複核。',
+        recordId: 'REC-202612-05'
+      },
+      {
+        id: 'ISS-103',
+        unit: 'FAC-WT',
+        section: 'EE4',
+        source: '第三方/政府稽查',
+        area: '鍋爐房 / 緊急沖淋洗眼器',
+        law: '特定化學物質危害預防標準 §36',
+        desc: '勞動檢查員提醒洗眼器水壓偏低且週邊堆放雜物影響通行。',
+        priority: '高',
+        status: '待指派',
+        owner: '尚未指派',
+        dueDate: '2026-12-17',
+        actionNote: '已先清空週邊通道，待工務課檢修進水閥壓力。',
+        recordId: ''
+      },
+      {
+        id: 'ISS-104',
+        unit: 'FAC-IE',
+        section: 'EE4',
+        source: '內部稽核',
+        area: '營建工地 / SF-05 外牆施工架',
+        law: '§43',
+        desc: '3F 西側轉角護欄遭承攬商暫時拆移，未立即設置臨時防墜措施。',
+        priority: '高',
+        status: '已結案',
+        owner: '李承翰 (營造工地主任)',
+        dueDate: '2026-12-11',
+        actionNote: '已督導承攬商當場復原護欄並鎖固扣件，拍照複核結案。',
+        recordId: 'REC-202612-03'
+      }
+    ];
+
+    let state = loadState();
+    let authSession = loadUser();
+    let activeTab = 'dashboard';
+    let inspFilter = '全部';
+    let issueStatusFilter = '全部';
+    let areaChartInstance = null;
+    let trendChartInstance = null;
+
+    function normalizeUnits(data) {
+      data.equipments.forEach((eq, idx) => {
+        if (!eq.unit) eq.unit = UNITS_LIST[idx % UNITS_LIST.length];
+        if (!eq.section) eq.section = DEFAULT_SECTIONS[idx % DEFAULT_SECTIONS.length];
+      });
+      if (Array.isArray(data.records)) {
+        data.records.forEach((rec, idx) => {
+          const defRec = DEFAULT_RECORDS.find(d => d.id === rec.id);
+          if (!rec.unit) rec.unit = (defRec && defRec.unit) || UNITS_LIST[idx % UNITS_LIST.length];
+          if (!rec.section) rec.section = (defRec && defRec.section) || DEFAULT_SECTIONS[idx % DEFAULT_SECTIONS.length];
+        });
+      }
+      if (!Array.isArray(data.assignments)) {
+        data.assignments = JSON.parse(JSON.stringify(DEFAULT_ASSIGNMENTS));
+      }
+      if (!Array.isArray(data.units) || data.units.length === 0) {
+        data.units = [...UNITS_LIST];
+      }
+      if (!Array.isArray(data.sections) || data.sections.length === 0) {
+        data.sections = [...DEFAULT_SECTIONS];
+      }
+      return data;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.equipments)) return normalizeUnits(parsed);
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      return normalizeUnits({
+        equipments: JSON.parse(JSON.stringify(DEFAULT_EQUIPMENTS)),
+        records: JSON.parse(JSON.stringify(DEFAULT_RECORDS)),
+        issues: JSON.parse(JSON.stringify(DEFAULT_ISSUES)),
+        assignments: JSON.parse(JSON.stringify(DEFAULT_ASSIGNMENTS))
+      });
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function loadUser() {
+      try {
+        const raw = localStorage.getItem(USER_STORAGE_KEY);
+        if (!raw) return null;
+        if (raw.startsWith('{')) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.account) {
+            return {
+              account: parsed.account,
+              site: parsed.site || 'F14A',
+              unit: parsed.unit || '',
+              section: parsed.section || ''
+            };
+          }
+        }
+        return { account: raw, site: 'F14A', unit: '', section: '' };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveUser(account, site, unit = '', section = '') {
+      authSession = account ? { account, site: site || 'F14A', unit: unit || '', section: section || '' } : null;
+      try {
+        if (authSession) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authSession));
+        else localStorage.removeItem(USER_STORAGE_KEY);
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function loadAccounts() {
+      try {
+        const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      return [];
+    }
+
+    function saveAccounts(list) {
+      try {
+        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    let registeredAccounts = loadAccounts();
+
+    function populateRegisterUnits() {
+      const unitSel = document.getElementById('reg-unit');
+      if (unitSel) {
+        const units = (state && Array.isArray(state.units) && state.units.length > 0) ? state.units : UNITS_LIST;
+        const cur = unitSel.value;
+        unitSel.innerHTML = units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+        if (units.includes(cur)) unitSel.value = cur;
+      }
+      const secSel = document.getElementById('reg-section');
+      if (secSel) {
+        const sections = (state && Array.isArray(state.sections) && state.sections.length > 0) ? state.sections : DEFAULT_SECTIONS;
+        const cur = secSel.value;
+        secSel.innerHTML = sections.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        if (sections.includes(cur)) secSel.value = cur;
+      }
+    }
+
+    function renderQuickLoginList() {
+      const container = document.getElementById('quick-login-list');
+      if (!container) return;
+      const baseBtn = `<button type="button" data-quick-account="張博舜(ISEP)" data-quick-unit="ISEP" data-quick-section="EE1" class="quick-login-btn text-xs bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors">張博舜(ISEP)</button>`;
+      const extraBtns = registeredAccounts.map(acc =>
+        `<button type="button" data-quick-account="${escapeHtml(acc.account)}" data-quick-site="${escapeHtml(acc.site || 'F14A')}" class="quick-login-btn text-xs bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-lg transition-colors">${escapeHtml(acc.name)} (${escapeHtml(acc.account)})</button>`
+      ).join('');
+      container.innerHTML = baseBtn + extraBtns;
+    }
+
+    function updateAuthUI() {
+      const loginScreen = document.getElementById('login-screen');
+      const appShell = document.getElementById('app-shell');
+      if (authSession && authSession.account) {
+        loginScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        document.getElementById('sidebar-user-name').textContent = authSession.account;
+        document.getElementById('sidebar-user-avatar').textContent = authSession.account.slice(0, 1);
+        document.getElementById('sidebar-user-site').textContent = `已登入 · ${authSession.site}`;
+        renderAll();
+      } else {
+        loginScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-slate-900 text-white' : type === 'warning' ? 'bg-amber-600 text-white' : 'bg-rose-600 text-white';
+      el.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-opacity`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons({ root: el });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function addYearsToDate(dateStr, years) {
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3) return '2029-12-15';
+      return `${parts[0] + years}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
+    }
+
+    function generateAiGuidance(law, desc, eqName) {
+      let advice = '';
+      if (law.includes('40') || law.includes('47') || eqName.includes('排氣')) {
+        advice = '1. 立即檢查導管接合處墊片與法蘭鎖固狀況，防止有害氣體洩漏。<br>2. 修復後應依《職業安全衛生管理辦法》第47條實施重點檢查，並重新量測氣罩控制風速（粉塵或有機溶劑作業需達法定標準）。';
+      } else if (law.includes('17') || eqName.includes('堆高機')) {
+        advice = '1. 依第81條規定，若涉制動、方向或警示裝置異常，應立即停用並張貼維修標示。<br>2. 完成檢修後由具操作資格人員試車確認制動與警示功能正常，紀錄保存3年。';
+      } else if (law.includes('33') || eqName.includes('壓力容器')) {
+        advice = '1. 涉及第一種壓力容器本體、洩漏或安全閥異常時，應立即降壓停機並隔離能源（LOTO）。<br>2. 必要時應洽代行檢查機構確認安全堪用性，不可帶病運轉。';
+      } else if (law.includes('43') || eqName.includes('施工架')) {
+        advice = '1. 立即管制該區段人員通行，要求承攬商復原護欄、踏板與壁連座。<br>2. 依第43條規定，強風大雨或4級以上地震後須全面重新實施檢查並留存照片。';
+      } else {
+        advice = '1. 依《職業安全衛生管理辦法》第81條，發現異常有危害之虞應立即報告主管並採取停用／隔離措施。<br>2. 完成檢修後執行複核並拍照存證，將改善措施寫入第80條法定紀錄。';
+      }
+      return `
+        <div class="space-y-2">
+          <div class="font-semibold text-indigo-900 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            <span>法條對應：${escapeHtml(law)}</span>
+          </div>
+          <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+            <strong>異常摘要：</strong>${escapeHtml(desc || '設備檢查項目異常')}
+          </div>
+          <div class="text-xs text-slate-700 leading-relaxed">
+            <strong class="text-indigo-800 block mb-1">AI 建議改善與合規步驟：</strong>
+            ${advice}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('#nav-tabs .tab-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isCurrent);
+        btn.classList.toggle('text-slate-300', !isCurrent);
+      });
+      ['dashboard', 'inspections', 'assignments', 'issues', 'records', 'admin'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+
+      const titles = {
+        dashboard: ['戰情儀表板', '即時掌握全廠區自動檢查完成度、異常熱點與改善閉環進度'],
+        inspections: ['排程與掃碼巡檢', '依定期檢查、重點檢查與作業檢點分類管理，支援 QR Code 行動填報'],
+        assignments: ['自動檢查指派', '系統管理者可指派各單位、課別之自動檢查頻率與法定表單類型'],
+        issues: ['缺失與改善追蹤', '集中追蹤自動檢查異常與內外部稽核缺失，結合 AI 助理加速改善結案'],
+        records: ['法定紀錄與稽核', '完整保存符合《職業安全衛生管理辦法》第80條六大欄位之 3 年紀錄'],
+        admin: ['系統後台', '以方格選項管理可指派單位與課別，即時同步至全系統選單']
+      };
+      document.getElementById('page-title').textContent = titles[tabName][0];
+      document.getElementById('page-subtitle').textContent = titles[tabName][1];
+
+      const sidebar = document.getElementById('sidebar');
+      if (!sidebar.classList.contains('lg:flex') || window.innerWidth < 1024) {
+        sidebar.classList.add('hidden');
+      }
+
+      renderAll();
+    }
+
+    function renderAll() {
+      const openCount = state.issues.filter(i => i.status !== '已結案').length;
+      document.getElementById('nav-issue-badge').textContent = openCount;
+
+      syncUnitAndSectionDropdowns();
+      renderDashboard();
+      renderInspections();
+      renderAssignments();
+      renderIssues();
+      renderRecords();
+      renderAdmin();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getDashFilters() {
+      const unitEl = document.getElementById('dash-unit-filter');
+      const secEl = document.getElementById('dash-section-filter');
+      return {
+        unit: unitEl ? unitEl.value : '全部',
+        section: secEl ? secEl.value : '全部'
+      };
+    }
+
+    function matchUnitSection(item, filters) {
+      const matchUnit = filters.unit === '全部' || item.unit === filters.unit;
+      const matchSection = !filters.section || filters.section === '全部' || item.section === filters.section;
+      return matchUnit && matchSection;
+    }
+
+    function renderDashboard() {
+      const filters = getDashFilters();
+      const filteredEq = state.equipments.filter(e => matchUnitSection(e, filters));
+      const filteredIssues = state.issues.filter(i => matchUnitSection(i, filters));
+
+      const totalEq = filteredEq.length;
+      const doneEq = filteredEq.filter(e => e.status === '已完成').length;
+      const completionRate = totalEq > 0 ? Math.round((doneEq / totalEq) * 100) : 0;
+
+      const openIssues = filteredIssues.filter(i => i.status !== '已結案').length;
+      const totalIssues = filteredIssues.length;
+      const closedIssues = totalIssues - openIssues;
+      const fixRate = totalIssues > 0 ? Math.round((closedIssues / totalIssues) * 100) : 100;
+
+      document.getElementById('kpi-completion').textContent = `${completionRate}%`;
+      document.getElementById('kpi-completion-sub').textContent = `已完成 ${doneEq} / ${totalEq} 項排程任務`;
+      document.getElementById('kpi-open-issues').textContent = openIssues;
+      document.getElementById('kpi-open-issues-sub').textContent = `高風險待處理：${filteredIssues.filter(i => i.status !== '已結案' && i.priority === '高').length} 件`;
+      document.getElementById('kpi-fix-rate').textContent = `${fixRate}%`;
+
+      const pending = filteredEq.filter(e => e.status !== '已完成');
+      const listEl = document.getElementById('dashboard-pending-list');
+      if (pending.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">🎉 本期所有自動檢查排程皆已執行完畢！</div>`;
+      } else {
+        listEl.innerHTML = pending.slice(0, 6).map(eq => `
+          <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+            <div class="flex items-start gap-3">
+              <span class="mt-0.5 px-2 py-0.5 rounded text-[11px] font-semibold ${eq.category === '定期檢查' ? 'bg-teal-50 text-teal-700' : eq.category === '重點檢查' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(eq.category)}</span>
+              <div>
+                <div class="font-semibold text-sm text-slate-900">${escapeHtml(eq.name)} <span class="text-xs font-normal text-slate-400">#${escapeHtml(eq.id)}</span></div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(eq.area)} · ${escapeHtml(eq.frequency)} · ${escapeHtml(eq.law)} · 應檢日 ${escapeHtml(eq.nextDue)}</div>
+              </div>
+            </div>
+            <button type="button" data-inspect-id="${escapeHtml(eq.id)}" class="open-inspect-btn shrink-0 inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+              <span>立即執行檢查</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      if (activeTab === 'dashboard') {
+        renderCharts();
+      }
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const filters = getDashFilters();
+      const targetUnits = filters.unit === '全部' ? (state.units || UNITS_LIST) : [filters.unit];
+      const filteredRecords = state.records.filter(r => matchUnitSection(r, filters));
+      const filteredIssues = state.issues.filter(i => matchUnitSection(i, filters));
+
+      const subEl = document.getElementById('area-chart-subtitle');
+      if (subEl) {
+        const unitTxt = filters.unit === '全部' ? '全部單位' : filters.unit;
+        const secTxt = filters.section && filters.section !== '全部' ? ` · 課別「${filters.section}」` : '';
+        subEl.textContent = `篩選條件：${unitTxt}${secTxt}（自動檢查紀錄 ${filteredRecords.length} 筆）`;
+      }
+
+      const passCounts = targetUnits.map(u => filteredRecords.filter(r => r.unit === u && r.result === '合格').length);
+      const anomalyRecCounts = targetUnits.map(u => filteredRecords.filter(r => r.unit === u && r.result === '異常').length);
+      const openIssueCounts = targetUnits.map(u => filteredIssues.filter(i => i.unit === u && i.status !== '已結案').length);
+
+      const ctx1 = document.getElementById('areaChart');
+      if (areaChartInstance) areaChartInstance.destroy();
+      areaChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: targetUnits,
+          datasets: [
+            { label: '合格', data: passCounts, backgroundColor: '#0d9488', borderRadius: 6 },
+            { label: '異常', data: anomalyRecCounts, backgroundColor: '#f59e0b', borderRadius: 6 },
+            { label: '待改善', data: openIssueCounts, backgroundColor: '#e11d48', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
+      const ctx2 = document.getElementById('trendChart');
+      if (trendChartInstance) trendChartInstance.destroy();
+      const totalIssues = state.issues.length || 1;
+      const closedIssues = state.issues.filter(i => i.status === '已結案').length;
+      const currentFixPct = Math.round((closedIssues / totalIssues) * 100);
+      trendChartInstance = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: ['W1', 'W2', 'W3', 'W4', 'W5', '本週'],
+          datasets: [
+            {
+              label: '排程如期完成率 (%)',
+              data: [82, 85, 88, 91, 93, Math.max(60, Math.round((state.equipments.filter(e => e.status === '已完成').length / state.equipments.length) * 100))],
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.1)',
+              fill: true,
+              tension: 0.35
+            },
+            {
+              label: '缺失改善結案率 (%)',
+              data: [60, 68, 72, 75, 78, currentFixPct],
+              borderColor: '#6366f1',
+              borderDash: [5, 5],
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { min: 0, max: 100 } }
+        }
+      });
+    }
+
+    function renderInspections() {
+      document.getElementById('cnt-all').textContent = state.equipments.length;
+      document.getElementById('cnt-periodic').textContent = state.equipments.filter(e => e.category === '定期檢查').length;
+      document.getElementById('cnt-key').textContent = state.equipments.filter(e => e.category === '重點檢查').length;
+      document.getElementById('cnt-op').textContent = state.equipments.filter(e => e.category === '作業檢點').length;
+      const q = (document.getElementById('inspection-search').value || '').trim().toLowerCase();
+      const filtered = state.equipments.filter(eq => {
+        const matchType = inspFilter === '全部' || eq.category === inspFilter;
+        const matchQ = !q || eq.name.toLowerCase().includes(q) || eq.id.toLowerCase().includes(q) || eq.area.toLowerCase().includes(q);
+        return matchType && matchQ;
+      });
+
+      const grid = document.getElementById('equipment-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">找不到符合條件的機械或設備項目。</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(eq => {
+        const isDone = eq.status === '已完成';
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-teal-300 transition-colors">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${eq.category === '定期檢查' ? 'bg-teal-50 text-teal-700' : eq.category === '重點檢查' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(eq.category)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(eq.status)}</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-base mt-3">${escapeHtml(eq.name)}</h4>
+              <div class="text-xs text-slate-500 mt-1 space-y-1">
+                <div>編號：<span class="font-mono text-slate-700">${escapeHtml(eq.id)}</span> · 場域：${escapeHtml(eq.area)}</div>
+                <div>週期：${escapeHtml(eq.frequency)}（${escapeHtml(eq.law)}）</div>
+                <div>法定項目數：${eq.items.length} 項</div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                <i data-lucide="qr-code" class="w-4 h-4 text-slate-500"></i>
+                <span>QR-${escapeHtml(eq.id)}</span>
+              </div>
+              <button type="button" data-inspect-id="${escapeHtml(eq.id)}" class="open-inspect-btn inline-flex items-center gap-1.5 bg-slate-900 hover:bg-teal-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                <span>${isDone ? '再次執行檢查' : '掃碼執行檢查'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateAssignFormTypes() {
+      const cat = document.getElementById('assign-category').value;
+      const sel = document.getElementById('assign-form-type');
+      const list = state.equipments.filter(eq => cat === '全部' || eq.category === cat);
+      sel.innerHTML = list.map(eq =>
+        `<option value="${escapeHtml(eq.id)}">[${escapeHtml(eq.category)}] ${escapeHtml(eq.name)} (${escapeHtml(eq.law)})</option>`
+      ).join('');
+      syncAssignFrequency();
+    }
+
+    function getFrequencyOptionsForForm(eq) {
+      const freq = (eq && eq.frequency ? eq.frequency : '').trim();
+      const cat = eq ? eq.category : '';
+      const law = eq ? eq.law : '職業安全衛生管理辦法';
+      const options = [];
+      const addOpt = (value, label) => {
+        if (value && !options.some(o => o.value === value)) {
+          options.push({ value, label: label || value });
+        }
+      };
+
+      if (freq === '每3年整體／每年／每月') {
+        addOpt('每3年一次（整體檢查）', '每3年一次（整體定期檢查｜§13）');
+        addOpt('每年一次', '每年一次（車體／動力裝置｜§13）');
+        addOpt('每月一次', '每月一次（車體所裝置項目｜§13）');
+      } else if (freq === '每年一次（§15-1）／每月一次（§15-2）') {
+        addOpt('每年一次（§15-1）', '每年一次（§15-1）');
+        addOpt('每月一次（§15-2）', '每月一次（§15-2）');
+      } else if (freq === '每年整體／每月一次') {
+        addOpt('每年一次（整體檢查）', `每年一次（整體定期檢查｜${law}）`);
+        addOpt('每月一次', `每月一次（各部定期檢查｜${law}）`);
+      } else if (freq === '每年／每月一次') {
+        addOpt('每年一次', `每年一次（${law}）`);
+        addOpt('每月一次', `每月一次（${law}）`);
+      } else if (cat === '重點檢查') {
+        addOpt(freq, `${freq}（${law}）`);
+        if (freq.includes('／')) {
+          freq.split('／').forEach(part => {
+            const clean = part.replace(/時$/, '') + (part.endsWith('前') || part.endsWith('時') ? '' : '時');
+            addOpt(clean, `${clean}（${law}）`);
+          });
+        }
+      } else if (freq.startsWith('每週一次（')) {
+        addOpt('每週一次', `每週一次（${law}）`);
+        const inner = freq.slice(freq.indexOf('（') + 1, freq.lastIndexOf('）'));
+        inner.split('／').forEach(part => addOpt(part, `${part}（${law}）`));
+      } else if (freq.startsWith('每日作業前（')) {
+        addOpt('每日作業前', `每日作業前（${law}）`);
+        const inner = freq.slice(freq.indexOf('（') + 1, freq.lastIndexOf('）'));
+        addOpt(inner, `${inner}（${law}）`);
+      } else if (freq === '每日作業前及使用終了後') {
+        addOpt('每日作業前及使用終了後', `每日作業前及使用終了後（${law}）`);
+      } else if (freq === '使用前後及每日1次以上') {
+        addOpt('使用開始前及使用終了後', `使用開始前及使用終了後（${law}）`);
+        addOpt('一日一次以上', `一日一次以上（${law}）`);
+      } else {
+        addOpt(freq, `${freq}（${law}）`);
+      }
+      return options;
+    }
+
+    function syncAssignFrequency() {
+      const eqId = document.getElementById('assign-form-type').value;
+      const eq = state.equipments.find(e => e.id === eqId);
+      const freqSel = document.getElementById('assign-frequency');
+      const hintEl = document.getElementById('assign-frequency-hint');
+      if (!eq) {
+        freqSel.innerHTML = '<option value="每日作業前">每日作業前</option>';
+        if (hintEl) hintEl.textContent = '';
+        return;
+      }
+      const opts = getFrequencyOptionsForForm(eq);
+      freqSel.innerHTML = opts.map(o =>
+        `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`
+      ).join('');
+      if (hintEl) {
+        hintEl.textContent = `法定基準（${eq.law}）：${eq.frequency}`;
+      }
+    }
+
+    function renderAssignments() {
+      const unitFilter = document.getElementById('assign-filter-unit').value;
+      const statusFilter = document.getElementById('assign-filter-status').value;
+      const filtered = (state.assignments || []).filter(a => {
+        const mUnit = unitFilter === '全部' || a.unit === unitFilter;
+        const mStatus = statusFilter === '全部' || a.status === statusFilter;
+        return mUnit && mStatus;
+      });
+      const tbody = document.getElementById('assignments-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">尚無符合條件的自動檢查指派任務。</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(a => {
+        const isDone = a.status === '已完成';
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-3 px-4 font-mono font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(a.id)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="font-bold text-slate-900">${escapeHtml(a.unit)}</span>
+              <span class="text-slate-500"> / ${escapeHtml(a.section)}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-slate-900">${escapeHtml(a.formName)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(a.category)} · ${escapeHtml(a.law)}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(a.frequency)}</td>
+            <td class="py-3 px-4 font-mono whitespace-nowrap">${escapeHtml(a.dueDate)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(a.status)}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+              <button type="button" data-assign-exec-id="${escapeHtml(a.id)}" class="exec-assign-btn text-teal-600 hover:text-teal-800 font-semibold">執行檢查</button>
+              <button type="button" data-assign-del-id="${escapeHtml(a.id)}" class="del-assign-btn text-rose-500 hover:text-rose-700 font-medium">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function syncUnitAndSectionDropdowns() {
+      const units = state.units || UNITS_LIST;
+      const sections = state.sections || DEFAULT_SECTIONS;
+
+      const dashUnit = document.getElementById('dash-unit-filter');
+      if (dashUnit) {
+        const cur = dashUnit.value;
+        dashUnit.innerHTML = '<option value="全部">全部單位</option>' +
+          units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+        dashUnit.value = units.includes(cur) ? cur : '全部';
+      }
+
+      const assignUnit = document.getElementById('assign-unit');
+      if (assignUnit) {
+        const cur = assignUnit.value;
+        assignUnit.innerHTML = units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+        assignUnit.value = units.includes(cur) ? cur : (units[0] || '');
+      }
+
+      const filterUnit = document.getElementById('assign-filter-unit');
+      if (filterUnit) {
+        const cur = filterUnit.value;
+        filterUnit.innerHTML = '<option value="全部">全部單位</option>' +
+          units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+        filterUnit.value = units.includes(cur) ? cur : '全部';
+      }
+
+      const dashSec = document.getElementById('dash-section-filter');
+      if (dashSec) {
+        const cur = dashSec.value;
+        dashSec.innerHTML = '<option value="全部">全部課別</option>' +
+          sections.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        dashSec.value = sections.includes(cur) ? cur : '全部';
+      }
+
+      const assignSec = document.getElementById('assign-section');
+      if (assignSec) {
+        const cur = assignSec.value;
+        assignSec.innerHTML = sections.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        assignSec.value = sections.includes(cur) ? cur : (sections[0] || '');
+      }
+    }
+
+    function renderAdmin() {
+      const units = state.units || UNITS_LIST;
+      const sections = state.sections || DEFAULT_SECTIONS;
+
+      const unitCnt = document.getElementById('admin-unit-count');
+      if (unitCnt) unitCnt.textContent = units.length;
+      const secCnt = document.getElementById('admin-section-count');
+      if (secCnt) secCnt.textContent = sections.length;
+
+      const unitsGrid = document.getElementById('admin-units-grid');
+      if (unitsGrid) {
+        unitsGrid.innerHTML = units.map(u => {
+          const isDefault = UNITS_LIST.includes(u);
+          return `
+            <div class="group bg-white border border-slate-200 hover:border-teal-400 rounded-xl p-3 flex flex-col justify-between gap-2 shadow-sm transition-all">
+              <div class="flex items-start justify-between gap-1">
+                <span class="font-bold text-sm text-slate-800 break-all">${escapeHtml(u)}</span>
+                <button type="button" data-unit="${escapeHtml(u)}" title="移除單位" class="admin-del-unit-btn text-slate-400 hover:text-rose-600 p-0.5 rounded transition-colors">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <span class="inline-block self-start text-[10px] font-medium px-1.5 py-0.5 rounded ${isDefault ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-700 border border-teal-200'}">
+                ${isDefault ? '廠區預設' : '管理者新增'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const sectionsGrid = document.getElementById('admin-sections-grid');
+      if (sectionsGrid) {
+        sectionsGrid.innerHTML = sections.map(s => {
+          const isDefault = DEFAULT_SECTIONS.includes(s);
+          return `
+            <div class="group bg-white border border-slate-200 hover:border-indigo-400 rounded-xl p-3 flex flex-col justify-between gap-2 shadow-sm transition-all">
+              <div class="flex items-start justify-between gap-1">
+                <span class="font-bold text-sm text-slate-800 break-all">${escapeHtml(s)}</span>
+                <button type="button" data-section="${escapeHtml(s)}" title="移除課別" class="admin-del-section-btn text-slate-400 hover:text-rose-600 p-0.5 rounded transition-colors">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <span class="inline-block self-start text-[10px] font-medium px-1.5 py-0.5 rounded ${isDefault ? 'bg-slate-100 text-slate-600' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
+                ${isDefault ? '系統預設' : '管理者新增'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderIssues() {
+      const srcFilter = document.getElementById('issue-source-filter').value;
+      const filtered = state.issues.filter(item => {
+        const matchStatus = issueStatusFilter === '全部' || item.status === issueStatusFilter;
+        const matchSrc = srcFilter === '全部' || item.source === srcFilter;
+        return matchStatus && matchSrc;
+      });
+
+      const listEl = document.getElementById('issues-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">目前沒有符合篩選條件的缺失案件。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const pBadge = item.priority === '高' ? 'bg-rose-100 text-rose-700' : item.priority === '中' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700';
+        const sBadge = item.status === '已結案' ? 'bg-emerald-100 text-emerald-700' : item.status === '待複核' ? 'bg-indigo-100 text-indigo-700' : item.status === '改善中' ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-rose-700';
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-bold text-slate-500">#${escapeHtml(item.id)}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${sBadge}">${escapeHtml(item.status)}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${pBadge}">風險：${escapeHtml(item.priority)}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600">${escapeHtml(item.source)}</span>
+                <span class="text-xs text-slate-500">${escapeHtml(item.law)}</span>
+              </div>
+              <div class="font-bold text-slate-900 text-sm">${escapeHtml(item.area)}</div>
+              <p class="text-xs text-slate-600">${escapeHtml(item.desc)}</p>
+              <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 pt-1">
+                <span>負責人：<strong class="text-slate-700">${escapeHtml(item.owner)}</strong></span>
+                <span>期限：<strong class="text-slate-700">${escapeHtml(item.dueDate)}</strong></span>
+                <span>改善進度：${escapeHtml(item.actionNote || '尚無說明')}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" data-ai-issue-id="${escapeHtml(item.id)}" class="ai-issue-btn inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3 py-2 rounded-lg transition-colors">
+                <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+                <span>AI 建議</span>
+              </button>
+              <button type="button" data-upd-issue-id="${escapeHtml(item.id)}" class="upd-issue-btn inline-flex items-center gap-1.5 bg-slate-900 hover:bg-teal-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                <span>更新進度／結案</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecords() {
+      const resFilter = document.getElementById('record-result-filter').value;
+      const q = (document.getElementById('record-search').value || '').trim().toLowerCase();
+      const filtered = state.records.filter(r => {
+        const matchRes = resFilter === '全部' || r.result === resFilter;
+        const matchQ = !q || r.equipmentName.toLowerCase().includes(q) || r.inspector.toLowerCase().includes(q) || r.law.toLowerCase().includes(q);
+        return matchRes && matchQ;
+      });
+
+      const tbody = document.getElementById('records-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-500">無符合條件的法定檢查紀錄。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="py-3 px-4 font-mono whitespace-nowrap">${escapeHtml(r.date)}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-900">${escapeHtml(r.equipmentName)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(r.area)} · #${escapeHtml(r.equipmentId)}</div>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(r.category)} (${escapeHtml(r.law)})</td>
+          <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(r.method)}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.result === '合格' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(r.result)}</span>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap font-medium">${escapeHtml(r.inspector)}</td>
+          <td class="py-3 px-4 max-w-xs truncate" title="${escapeHtml(r.actionContent)}">${escapeHtml(r.actionContent)}</td>
+          <td class="py-3 px-4 font-mono whitespace-nowrap text-slate-500">${escapeHtml(r.retentionUntil)}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button type="button" data-record-id="${escapeHtml(r.id)}" class="view-record-btn text-teal-600 hover:text-teal-800 font-medium">明細</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openQrModal() {
+      const container = document.getElementById('qr-selector-list');
+      container.innerHTML = state.equipments.map(eq => `
+        <button type="button" data-qr-eq-id="${escapeHtml(eq.id)}" class="qr-pick-btn text-left p-3 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 transition-all flex items-center gap-3">
+          <div class="w-11 h-11 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="qr-code" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(eq.name)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(eq.id)} · ${escapeHtml(eq.category)}</div>
+          </div>
+        </button>
+      `).join('');
+      openModal('qr-modal');
+    }
+
+    function openInspectModal(eqId, assignMeta = null) {
+      const eq = state.equipments.find(e => e.id === eqId);
+      if (!eq) return;
+
+      document.getElementById('insp-eq-id').value = eq.id;
+      document.getElementById('insp-modal-badge').textContent = eq.category;
+      document.getElementById('insp-modal-law').textContent = `${eq.law} · ${eq.frequency}`;
+      document.getElementById('insp-modal-title').textContent = `${eq.name} (#${eq.id})`;
+      document.getElementById('insp-date').value = '2026-12-15';
+      document.getElementById('insp-issue-due').value = '2026-12-20';
+      const resolvedInspector = (authSession && authSession.account) || '未登入使用者';
+      const resolvedSite = (authSession && authSession.site) || 'F14A';
+      const resolvedUnit = (authSession && authSession.unit) || (assignMeta && assignMeta.unit) || eq.unit || 'DIF';
+      const resolvedSection = (authSession && authSession.section) || (assignMeta && assignMeta.section) || eq.section || '—';
+      const formEl = document.getElementById('inspect-form');
+      formEl.dataset.inspector = resolvedInspector;
+      formEl.dataset.unit = resolvedUnit;
+      formEl.dataset.section = resolvedSection === '—' ? '' : resolvedSection;
+      const infoEl = document.getElementById('insp-user-info-display');
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <span class="font-bold text-slate-900">${escapeHtml(resolvedInspector)}</span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-600">廠區：<strong class="text-slate-800">${escapeHtml(resolvedSite)}</strong></span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-600">單位：<strong class="text-teal-700">${escapeHtml(resolvedUnit)}</strong></span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-600">課別：<strong class="text-indigo-700">${escapeHtml(resolvedSection)}</strong></span>
+        `;
+      }
+      document.getElementById('inspect-form').dataset.assignId = (assignMeta && assignMeta.id) || '';
+      document.getElementById('insp-notes').value = '';
+      document.getElementById('insp-issue-desc').value = '';
+      document.getElementById('insp-issue-box').classList.add('hidden');
+      document.getElementById('insp-ai-preview').classList.add('hidden');
+
+      const inferDefaultMethod = (txt) => {
+        if (/量測|測定|壓力|溫度|濃度|絕緣|電阻|扭力|風速|厚度|沈陷/.test(txt)) return '儀器量測';
+        if (/試驗|測試|機能|性能|動作|連鎖|遮斷|警報|緊急停止|試運轉/.test(txt)) return '機能測試';
+        if (/檢點|作業中|確認|穿戴|配置/.test(txt)) return '現場檢點';
+        return '目視檢查';
+      };
+      const methodOpts = ['目視檢查', '機能測試', '儀器量測', '現場檢點', '試運轉確認'];
+
+      const container = document.getElementById('insp-checklist-container');
+      container.innerHTML = eq.items.map((itemText, idx) => {
+        const defMethod = inferDefaultMethod(itemText);
+        const optHtml = methodOpts.map(m =>
+          `<option value="${m}" ${m === defMethod ? 'selected' : ''}>${m}</option>`
+        ).join('');
+        return `
+        <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs font-medium text-slate-800 flex-1">${idx + 1}. ${escapeHtml(itemText)}</div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+            <select aria-label="檢點選項" class="insp-item-method border border-slate-300 rounded-md px-2 py-1 bg-slate-50 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+              ${optHtml}
+            </select>
+            <div class="flex items-center gap-1.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="item-${idx}" value="合格" checked class="sr-only peer insp-radio" />
+                <span class="px-2.5 py-1 rounded-md border border-slate-200 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 inline-block">合格</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="item-${idx}" value="異常" class="sr-only peer insp-radio" />
+                <span class="px-2.5 py-1 rounded-md border border-slate-200 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 inline-block">異常</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="item-${idx}" value="不適用" class="sr-only peer insp-radio" />
+                <span class="px-2.5 py-1 rounded-md border border-slate-200 peer-checked:bg-slate-600 peer-checked:text-white peer-checked:border-slate-600 inline-block">不適用</span>
+              </label>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      openModal('inspect-modal');
+    }
+
+    function checkInspectAnomaly() {
+      const radios = document.querySelectorAll('.insp-radio:checked');
+      const hasAnomaly = Array.from(radios).some(r => r.value === '異常');
+      document.getElementById('insp-issue-box').classList.toggle('hidden', !hasAnomaly);
+    }
+
+    function exportCsv() {
+      const headers = ['檢查年月日', '設備編號', '檢查部分', '分類', '法條', '檢查方法', '檢查結果', '實施檢查者姓名', '應採取改善措施之內容', '保存期限'];
+      const rows = state.records.map(r => [
+        r.date, r.equipmentId, r.equipmentName, r.category, r.law, r.method, r.result, r.inspector, r.actionContent, r.retentionUntil
+      ]);
+      const csvContent = '\uFEFF' + [headers, ...rows].map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `自動檢查法定紀錄_職安管理辦法第80條_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出符合 §80 六大欄位之法定紀錄 CSV');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#nav-tabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('hidden');
+      });
+      document.getElementById('mobile-close-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('hidden');
+      });
+
+      document.getElementById('quick-scan-btn').addEventListener('click', openQrModal);
+      document.getElementById('goto-inspections-btn').addEventListener('click', () => switchTab('inspections'));
+
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.target));
+      });
+
+      document.querySelectorAll('.insp-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          inspFilter = btn.dataset.filter;
+          document.querySelectorAll('.insp-filter-btn').forEach(b => {
+            const active = b.dataset.filter === inspFilter;
+            b.className = active
+              ? 'insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-600 text-white'
+              : 'insp-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderInspections();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+      document.getElementById('inspection-search').addEventListener('input', () => {
+        renderInspections();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.querySelectorAll('.issue-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          issueStatusFilter = btn.dataset.status;
+          document.querySelectorAll('.issue-filter-btn').forEach(b => {
+            const active = b.dataset.status === issueStatusFilter;
+            b.className = active
+              ? 'issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white'
+              : 'issue-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderIssues();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+      document.getElementById('issue-source-filter').addEventListener('change', () => {
+        renderIssues();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('record-result-filter').addEventListener('change', renderRecords);
+      document.getElementById('record-search').addEventListener('input', renderRecords);
+      document.getElementById('dash-unit-filter').addEventListener('change', () => {
+        renderDashboard();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('dash-section-filter').addEventListener('change', () => {
+        renderDashboard();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('dash-clear-filter-btn').addEventListener('click', () => {
+        document.getElementById('dash-unit-filter').value = '全部';
+        document.getElementById('dash-section-filter').value = '全部';
+        renderDashboard();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('export-csv-btn').addEventListener('click', exportCsv);
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        state = normalizeUnits({
+          equipments: JSON.parse(JSON.stringify(DEFAULT_EQUIPMENTS)),
+          records: JSON.parse(JSON.stringify(DEFAULT_RECORDS)),
+          issues: JSON.parse(JSON.stringify(DEFAULT_ISSUES)),
+          assignments: JSON.parse(JSON.stringify(DEFAULT_ASSIGNMENTS)),
+          units: [...UNITS_LIST],
+          sections: [...DEFAULT_SECTIONS]
+        });
+        saveState();
+        renderAll();
+        showToast('已重設為預設範例資料');
+      });
+
+      document.body.addEventListener('click', (e) => {
+        const inspectBtn = e.target.closest('.open-inspect-btn');
+        if (inspectBtn) {
+          openInspectModal(inspectBtn.dataset.inspectId);
+          return;
+        }
+        const execAssignBtn = e.target.closest('.exec-assign-btn');
+        if (execAssignBtn) {
+          const asn = (state.assignments || []).find(a => a.id === execAssignBtn.dataset.assignExecId);
+          if (asn) openInspectModal(asn.equipmentId, asn);
+          return;
+        }
+        const delAssignBtn = e.target.closest('.del-assign-btn');
+        if (delAssignBtn) {
+          state.assignments = (state.assignments || []).filter(a => a.id !== delAssignBtn.dataset.assignDelId);
+          saveState();
+          renderAssignments();
+          if (window.lucide) lucide.createIcons();
+          showToast('已刪除指派任務');
+          return;
+        }
+        const qrPick = e.target.closest('.qr-pick-btn');
+        if (qrPick) {
+          closeModal('qr-modal');
+          openInspectModal(qrPick.dataset.qrEqId);
+          return;
+        }
+        const updBtn = e.target.closest('.upd-issue-btn');
+        if (updBtn) {
+          const iss = state.issues.find(i => i.id === updBtn.dataset.updIssueId);
+          if (!iss) return;
+          document.getElementById('upd-issue-id').value = iss.id;
+          document.getElementById('upd-issue-status').value = iss.status;
+          document.getElementById('upd-issue-owner').value = iss.owner;
+          document.getElementById('upd-issue-action').value = iss.actionNote || '';
+          document.getElementById('upd-issue-summary').innerHTML = `<strong>#${escapeHtml(iss.id)} ${escapeHtml(iss.area)}</strong><br/>${escapeHtml(iss.desc)}`;
+          openModal('issue-modal');
+          return;
+        }
+        const aiBtn = e.target.closest('.ai-issue-btn');
+        if (aiBtn) {
+          const iss = state.issues.find(i => i.id === aiBtn.dataset.aiIssueId);
+          if (!iss) return;
+          document.getElementById('ai-modal-body').innerHTML = generateAiGuidance(iss.law, iss.desc, iss.area);
+          openModal('ai-modal');
+          return;
+        }
+        const recBtn = e.target.closest('.view-record-btn');
+        if (recBtn) {
+          const rec = state.records.find(r => r.id === recBtn.dataset.recordId);
+          if (!rec) return;
+          document.getElementById('record-modal-body').innerHTML = `
+            <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div><span class="text-slate-400 block">檢查年月日</span><strong>${escapeHtml(rec.date)}</strong></div>
+              <div><span class="text-slate-400 block">法定保存期限 (3年)</span><strong>${escapeHtml(rec.retentionUntil)}</strong></div>
+              <div><span class="text-slate-400 block">檢查方法</span><strong>${escapeHtml(rec.method)}</strong></div>
+              <div><span class="text-slate-400 block">實施檢查者姓名</span><strong>${escapeHtml(rec.inspector)}</strong></div>
+            </div>
+            <div><span class="text-slate-500 font-semibold block mb-1">檢查部分與法條依據</span>${escapeHtml(rec.equipmentName)} (#${escapeHtml(rec.equipmentId)}) · ${escapeHtml(rec.category)} (${escapeHtml(rec.law)})</div>
+            <div><span class="text-slate-500 font-semibold block mb-1">檢查結果</span><span class="px-2 py-0.5 rounded-full font-semibold ${rec.result === '合格' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(rec.result)}</span></div>
+            <div><span class="text-slate-500 font-semibold block mb-1">量測與現場備註</span>${escapeHtml(rec.notes || '無')}</div>
+            <div><span class="text-slate-500 font-semibold block mb-1">應採取改善措施之內容</span>${escapeHtml(rec.actionContent)}</div>
+          `;
+          openModal('record-modal');
+        }
+      });
+
+      document.getElementById('insp-checklist-container').addEventListener('change', checkInspectAnomaly);
+      document.getElementById('mark-all-pass-btn').addEventListener('click', () => {
+        document.querySelectorAll('#insp-checklist-container input[value="合格"]').forEach(r => { r.checked = true; });
+        checkInspectAnomaly();
+      });
+
+      document.getElementById('insp-ai-suggest-btn').addEventListener('click', () => {
+        const eq = state.equipments.find(e => e.id === document.getElementById('insp-eq-id').value);
+        const desc = document.getElementById('insp-issue-desc').value;
+        const preview = document.getElementById('insp-ai-preview');
+        preview.innerHTML = generateAiGuidance(eq ? eq.law : '§81', desc, eq ? eq.name : '');
+        preview.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons({ root: preview });
+      });
+
+      document.getElementById('inspect-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const eqId = document.getElementById('insp-eq-id').value;
+        const eq = state.equipments.find(item => item.id === eqId);
+        if (!eq) return;
+
+        const date = document.getElementById('insp-date').value;
+        const itemMethods = Array.from(document.querySelectorAll('#insp-checklist-container .insp-item-method')).map(s => s.value);
+        const uniqueMethods = [...new Set(itemMethods)];
+        const method = uniqueMethods.length > 0 ? uniqueMethods.join('、') : '目視檢查';
+        const inspector = e.target.dataset.inspector || (authSession && authSession.account) || '未登入使用者';
+        const inspUnit = e.target.dataset.unit || (authSession && authSession.unit) || eq.unit || 'DIF';
+        const inspSection = e.target.dataset.section || (authSession && authSession.section) || eq.section || '';
+        const notes = document.getElementById('insp-notes').value.trim();
+
+        const checked = Array.from(document.querySelectorAll('.insp-radio:checked'));
+        const anomalyItems = [];
+        checked.forEach((radio, idx) => {
+          if (radio.value === '異常') anomalyItems.push(eq.items[idx]);
+        });
+        const isAnomaly = anomalyItems.length > 0;
+        const recId = `REC-${date.replace(/-/g, '').slice(0, 6)}-${String(state.records.length + 1).padStart(2, '0')}`;
+
+        let actionText = '無異常，設備安全裝置與機能正常。';
+        if (isAnomaly) {
+          const issueId = `ISS-${101 + state.issues.length}`;
+          const owner = document.getElementById('insp-issue-owner').value;
+          const dueDate = document.getElementById('insp-issue-due').value || date;
+          const priority = document.getElementById('insp-issue-priority').value;
+          const descInput = document.getElementById('insp-issue-desc').value.trim();
+          const fullDesc = descInput || `異常項目：${anomalyItems.join('、')}`;
+
+          state.issues.unshift({
+            id: issueId,
+            unit: inspUnit,
+            section: inspSection,
+            source: '自動檢查',
+            area: `${eq.area} / ${eq.id} ${eq.name}`,
+            law: `${eq.law}、§81`,
+            desc: fullDesc,
+            priority,
+            status: '待指派',
+            owner,
+            dueDate,
+            actionNote: '已自動開立改善工單，待負責人處理。',
+            recordId: recId
+          });
+          actionText = `發現異常（${anomalyItems.join('；')}），已開立改善工單 #${issueId} 交由 ${owner} 處理。`;
+        }
+
+        state.records.unshift({
+          id: recId,
+          date,
+          equipmentId: eq.id,
+          equipmentName: eq.name,
+          area: eq.area,
+          unit: inspUnit,
+          section: inspSection,
+          category: eq.category,
+          law: eq.law.replace('管理辦法 ', ''),
+          method,
+          result: isAnomaly ? '異常' : '合格',
+          inspector,
+          actionContent: actionText,
+          retentionUntil: addYearsToDate(date, 3),
+          notes
+        });
+
+        eq.status = '已完成';
+        const linkedAssignId = document.getElementById('inspect-form').dataset.assignId;
+        if (linkedAssignId) {
+          const asn = (state.assignments || []).find(a => a.id === linkedAssignId);
+          if (asn) asn.status = '已完成';
+        }
+
+        saveState();
+        closeModal('inspect-modal');
+        renderAll();
+        showToast(isAnomaly ? '已完成檢查並自動開立異常改善工單' : '檢查完成，已存檔至 §80 法定紀錄');
+      });
+
+      document.getElementById('issue-update-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('upd-issue-id').value;
+        const iss = state.issues.find(i => i.id === id);
+        if (!iss) return;
+
+        iss.status = document.getElementById('upd-issue-status').value;
+        iss.owner = document.getElementById('upd-issue-owner').value.trim();
+        iss.actionNote = document.getElementById('upd-issue-action').value.trim();
+
+        if (iss.recordId) {
+          const rec = state.records.find(r => r.id === iss.recordId);
+          if (rec) {
+            rec.actionContent = `[${iss.status}] ${iss.actionNote}`;
+          }
+        }
+
+        saveState();
+        closeModal('issue-modal');
+        renderAll();
+        showToast(`工單 #${iss.id} 狀態已更新為「${iss.status}」`);
+      });
+
+      populateAssignFormTypes();
+      document.getElementById('assign-category').addEventListener('change', populateAssignFormTypes);
+      document.getElementById('assign-form-type').addEventListener('change', syncAssignFrequency);
+      document.getElementById('assign-filter-unit').addEventListener('change', renderAssignments);
+      document.getElementById('assign-filter-status').addEventListener('change', renderAssignments);
+      document.getElementById('assign-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const unit = document.getElementById('assign-unit').value;
+        const section = document.getElementById('assign-section').value.trim();
+        const eqId = document.getElementById('assign-form-type').value;
+        const frequency = document.getElementById('assign-frequency').value;
+        const dueDate = document.getElementById('assign-due').value;
+        const eq = state.equipments.find(item => item.id === eqId);
+        if (!eq) return;
+
+        const newId = `ASN-${String((state.assignments || []).length + 1).padStart(3, '0')}`;
+        state.assignments.unshift({
+          id: newId,
+          unit,
+          section,
+          equipmentId: eq.id,
+          formName: eq.name,
+          category: eq.category,
+          law: eq.law,
+          frequency,
+          dueDate,
+          status: '已指派待執行'
+        });
+        saveState();
+        renderAssignments();
+        if (window.lucide) lucide.createIcons();
+        showToast(`已指派 ${unit} / ${section}「${eq.name}」檢查任務`);
+      });
+
+      renderQuickLoginList();
+      populateRegisterUnits();
+
+      document.getElementById('open-register-btn').addEventListener('click', () => {
+        populateRegisterUnits();
+        document.getElementById('reg-account').value = '';
+        document.getElementById('reg-name').value = '';
+        document.getElementById('reg-site').value = 'F14A';
+        openModal('register-modal');
+      });
+
+      document.getElementById('register-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const account = document.getElementById('reg-account').value.trim();
+        const name = document.getElementById('reg-name').value.trim();
+        const site = document.getElementById('reg-site').value;
+        const unit = document.getElementById('reg-unit').value;
+        const section = document.getElementById('reg-section').value;
+        if (!account || !name || !site || !unit || !section) {
+          showToast('請完整填寫所有必填欄位', 'warning');
+          return;
+        }
+        if (registeredAccounts.some(a => a.account === account)) {
+          showToast(`帳號「${account}」已存在，請更換工號`, 'warning');
+          return;
+        }
+        registeredAccounts.push({ account, name, site, unit, section });
+        saveAccounts(registeredAccounts);
+        renderQuickLoginList();
+        closeModal('register-modal');
+        const displayName = `${name} (${account})`;
+        document.getElementById('login-account').value = account;
+        saveUser(displayName, site, unit, section);
+        updateAuthUI();
+        showToast(`已建立帳號「${displayName}」· ${site} / ${unit} / ${section}`);
+      });
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawAccount = document.getElementById('login-account').value.trim();
+        const site = document.getElementById('login-site').value;
+        if (!rawAccount) return;
+        const matched = registeredAccounts.find(a => a.account === rawAccount);
+        const displayName = matched ? `${matched.name} (${matched.account})` : rawAccount;
+        const loginSite = matched ? (matched.site || site) : site;
+        const loginUnit = matched ? (matched.unit || '') : (rawAccount === '張博舜(ISEP)' ? 'ISEP' : '');
+        const loginSection = matched ? (matched.section || '') : (rawAccount === '張博舜(ISEP)' ? 'EE1' : '');
+        saveUser(displayName, loginSite, loginUnit, loginSection);
+        updateAuthUI();
+        showToast(`歡迎登入，${displayName} (${loginSite})`);
+      });
+
+      document.getElementById('quick-login-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.quick-login-btn');
+        if (!btn) return;
+        const rawAccount = btn.dataset.quickAccount;
+        const site = btn.dataset.quickSite || document.getElementById('login-site').value;
+        const matched = registeredAccounts.find(a => a.account === rawAccount);
+        const displayName = matched ? `${matched.name} (${matched.account})` : rawAccount;
+        document.getElementById('login-account').value = rawAccount;
+        const quickUnit = matched ? (matched.unit || '') : (btn.dataset.quickUnit || '');
+        const quickSection = matched ? (matched.section || '') : (btn.dataset.quickSection || '');
+        saveUser(displayName, site, quickUnit, quickSection);
+        updateAuthUI();
+        showToast(`已登入帳號：${displayName} (${site})`);
+      });
+
+      document.getElementById('admin-add-unit-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('admin-new-unit');
+        const val = input.value.trim().toUpperCase();
+        if (!val) return;
+        if (!Array.isArray(state.units)) state.units = [...UNITS_LIST];
+        if (state.units.includes(val)) {
+          showToast(`單位「${val}」已存在`);
+          return;
+        }
+        state.units.push(val);
+        saveState();
+        input.value = '';
+        renderAll();
+        showToast(`已新增指派單位：${val}`);
+      });
+
+      document.getElementById('admin-add-section-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('admin-new-section');
+        const val = input.value.trim();
+        if (!val) return;
+        if (!Array.isArray(state.sections)) state.sections = [...DEFAULT_SECTIONS];
+        if (state.sections.includes(val)) {
+          showToast(`課別「${val}」已存在`);
+          return;
+        }
+        state.sections.push(val);
+        saveState();
+        input.value = '';
+        renderAll();
+        showToast(`已新增指派課別：${val}`);
+      });
+
+      document.getElementById('admin-units-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.admin-del-unit-btn');
+        if (!btn) return;
+        const unit = btn.dataset.unit;
+        if ((state.units || []).length <= 1) {
+          showToast('至少須保留一個指派單位');
+          return;
+        }
+        state.units = state.units.filter(u => u !== unit);
+        saveState();
+        renderAll();
+        showToast(`已移除指派單位：${unit}`);
+      });
+
+      document.getElementById('admin-sections-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.admin-del-section-btn');
+        if (!btn) return;
+        const sec = btn.dataset.section;
+        if ((state.sections || []).length <= 1) {
+          showToast('至少須保留一個指派課別');
+          return;
+        }
+        state.sections = state.sections.filter(s => s !== sec);
+        saveState();
+        renderAll();
+        showToast(`已移除指派課別：${sec}`);
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        saveUser('', '');
+        document.getElementById('login-account').value = '';
+        updateAuthUI();
+        showToast('已登出系統');
+      });
+
+      updateAuthUI();
+    });
+  </script>
+</body>
+</html>
